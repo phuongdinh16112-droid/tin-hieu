@@ -1,0 +1,65 @@
+# Cap nhat trang "Tin hieu xu huong" tren GitHub Pages, khong can may tinh ca nhan bat.
+# Gio theo UTC (Viet Nam = UTC+7). GitHub co the chay tre 5-15 phut so voi lich.
+#  - Trong phien 9:00-15:00: 15 phut/lan lay gia trong phien (live.js), giu data.js cua lan cuoi ngay.
+#  - 15:20: tai lai toan bo du lieu (data.js), ghi nhat ky tin hieu (journal.js, luu vao kho).
+name: Cap nhat tin hieu
+on:
+  schedule:
+    - cron: '*/15 2-7 * * 1-5'
+    - cron: '0 8 * * 1-5'
+    - cron: '20 8 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Tai lai toan bo du lieu va ghi nhat ky (nhu cuoi ngay)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  cap-nhat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lay du lieu
+        shell: pwsh
+        env:
+          FULL: ${{ github.event.schedule == '20 8 * * 1-5' || inputs.full == true }}
+          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          $full = $env:FULL -eq 'true'
+          if (-not $full) {
+            try { Invoke-WebRequest "$env:SITE/data.js" -OutFile data.js -TimeoutSec 120; Write-Host "Dung data.js hien co" }
+            catch { Write-Host "Chua co data.js tren trang: tai toan bo"; $full = $true }
+          }
+          if ($full) { ./lay-du-lieu.ps1 -Threads 12 }
+          ./lay-gia-trong-phien.ps1 -Threads 16
+          if ($full) { ./ghi-nhat-ky.ps1 }
+          "FULL=$full" >> $env:GITHUB_ENV
+      - name: Luu nhat ky vao kho
+        if: env.FULL == 'True'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add journal.js
+          git diff --cached --quiet || (git commit -m "Nhat ky tin hieu $(TZ=Asia/Ho_Chi_Minh date +%d/%m/%Y)" && git push)
+      - name: Dung trang
+        run: |
+          mkdir -p _site
+          cp index.html data.js live.js journal.js _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: dep
+        uses: actions/deploy-pages@v4
