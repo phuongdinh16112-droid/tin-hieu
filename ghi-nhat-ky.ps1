@@ -4,7 +4,9 @@
 # Moi phien chi ghi mot lan, khong ghi bu qua khu. h = SHA-256(prev|d|items) noi chuoi: sua dong cu la trang bao "GAY".
 param(
   [string]$Root = $PSScriptRoot,
-  [string]$Browser = ''
+  [string]$Browser = '',
+  # Tren may chu GitHub: dia chi trang qua may chu web tam (Chrome Linux khong mo duoc file://)
+  [string]$Url = ''
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Browser) {
@@ -18,7 +20,8 @@ $lines = @()
 if (Test-Path $jf) { $lines = @(Get-Content $jf -Encoding UTF8 | Where-Object { $_ -match '^\{"d":' } | ForEach-Object { $_.TrimEnd(',') }) }
 
 $prof = Join-Path ([IO.Path]::GetTempPath()) ('jsnap-' + [guid]::NewGuid().ToString('N'))
-$url = ([uri](Join-Path $Root 'index.html')).AbsoluteUri + '?journal=1'
+$url = if ($Url) { $Url } else { ([uri](Join-Path $Root 'index.html')).AbsoluteUri + '?journal=1' }
+Write-Host "Mo trang: $url"
 $bargs = @('--headless=new', '--disable-gpu', '--no-first-run', "--user-data-dir=$prof", '--virtual-time-budget=60000', '--dump-dom', $url)
 # Chrome tren may chu Linux cua GitHub can --no-sandbox
 if ($Browser -notlike '*.exe') { $bargs = @('--no-sandbox') + $bargs }
