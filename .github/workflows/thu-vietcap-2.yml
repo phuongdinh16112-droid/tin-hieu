@@ -1,0 +1,21 @@
+name: Thu lay gia Vietcap 2
+on: workflow_dispatch
+jobs:
+  thu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Goi API Vietcap tung ma
+        run: |
+          TO=$(date +%s)
+          for S in FPT HPG VNINDEX; do
+            for TF in ONE_DAY ONE_MINUTE; do
+              echo "== $S $TF =="
+              curl -sS -m 30 -w '\nHTTP %{http_code}, %{size_download} bytes\n' \
+                -X POST 'https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart' \
+                -H 'Content-Type: application/json' \
+                -H 'Referer: https://trading.vietcap.com.vn/' -H 'Origin: https://trading.vietcap.com.vn' \
+                -H 'User-Agent: Mozilla/5.0' \
+                -d "{\"timeFrame\":\"$TF\",\"symbols\":[\"$S\"],\"to\":$TO,\"countBack\":3}" | tail -c 300
+              echo
+            done
+          done
