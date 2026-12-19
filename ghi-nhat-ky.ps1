@@ -26,7 +26,11 @@ try {
   $dom = & $Browser @bargs | Out-String
 } finally { Remove-Item $prof -Recurse -Force -ErrorAction SilentlyContinue }
 $m = [regex]::Match($dom, 'JSNAP(\{.*?\})\|(\[.*?\])JEND', 'Singleline')
-if (-not $m.Success) { throw 'Khong doc duoc tin hieu tu trang (trinh duyet khong tra ve #jsnap).' }
+if (-not $m.Success) {
+  $i = $dom.IndexOf('jsnap')
+  Write-Host ("DOM dai {0} ky tu; vi tri 'jsnap' = {1}" -f $dom.Length, $i)
+  Write-Host ($(if ($i -ge 0) { $dom.Substring($i, [Math]::Min(400, $dom.Length - $i)) } else { $dom.Substring([Math]::Max(0, $dom.Length - 600)) }))
+  throw 'Khong doc duoc tin hieu tu trang (trinh duyet khong tra ve #jsnap).' }
 $head = $m.Groups[1].Value | ConvertFrom-Json
 $items = [System.Net.WebUtility]::HtmlDecode($m.Groups[2].Value)
 $d = [int64]$head.d
