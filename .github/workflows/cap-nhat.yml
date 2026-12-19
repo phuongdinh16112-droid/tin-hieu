@@ -44,7 +44,12 @@ jobs:
           if ($full) { ./lay-du-lieu.ps1 -Threads 12 }
           ./lay-gia-trong-phien.ps1 -Threads 16
           # loi ghi nhat ky khong duoc chan viec cap nhat trang
-          if ($full) { try { ./ghi-nhat-ky.ps1 } catch { Write-Host "::warning::Ghi nhat ky loi: $_" } }
+          if ($full) {
+            $srv = Start-Process python3 -ArgumentList '-m','http.server','8000','--bind','127.0.0.1' -PassThru
+            Start-Sleep 2
+            try { ./ghi-nhat-ky.ps1 -Url 'http://127.0.0.1:8000/index.html?journal=1' } catch { Write-Host "::warning::Ghi nhat ky loi: $_" }
+            Stop-Process $srv -ErrorAction SilentlyContinue
+          }
           "FULL=$full" >> $env:GITHUB_ENV
       - name: Luu nhat ky vao kho
         if: env.FULL == 'True'
