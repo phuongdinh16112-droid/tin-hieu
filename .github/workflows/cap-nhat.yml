@@ -43,7 +43,8 @@ jobs:
           }
           if ($full) { ./lay-du-lieu.ps1 -Threads 12 }
           ./lay-gia-trong-phien.ps1 -Threads 16
-          if ($full) { ./ghi-nhat-ky.ps1 }
+          # loi ghi nhat ky khong duoc chan viec cap nhat trang
+          if ($full) { try { ./ghi-nhat-ky.ps1 } catch { Write-Host "::warning::Ghi nhat ky loi: $_" } }
           "FULL=$full" >> $env:GITHUB_ENV
       - name: Luu nhat ky vao kho
         if: env.FULL == 'True'
