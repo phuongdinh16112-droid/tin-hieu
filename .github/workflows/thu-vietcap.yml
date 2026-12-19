@@ -1,0 +1,25 @@
+# Thu xem may chu GitHub (o nuoc ngoai) co lay duoc gia Vietcap/SSI khong.
+# Chay tay tu tab Actions (workflow_dispatch). Chi doc gia cong khai, khong luu gi.
+name: Thu lay gia Vietcap
+on: workflow_dispatch
+jobs:
+  thu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Goi API Vietcap va SSI
+        run: |
+          TO=$(date +%s)
+          echo "== Vietcap gap-chart (nen ngay FPT, HPG, VNINDEX) =="
+          curl -sS -m 30 -w '\nHTTP %{http_code}, %{size_download} bytes, %{time_total}s\n' \
+            -X POST 'https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart' \
+            -H 'Content-Type: application/json' \
+            -H 'Referer: https://trading.vietcap.com.vn/' -H 'Origin: https://trading.vietcap.com.vn' \
+            -H 'User-Agent: Mozilla/5.0' \
+            -d "{\"timeFrame\":\"ONE_DAY\",\"symbols\":[\"FPT\",\"HPG\",\"VNINDEX\"],\"to\":$TO,\"countBack\":2}" | tail -c 600
+          echo
+          echo "== Vietcap danh sach ma =="
+          curl -sS -m 30 -o /dev/null -w 'HTTP %{http_code}, %{size_download} bytes\n' \
+            -H 'Referer: https://trading.vietcap.com.vn/' -H 'User-Agent: Mozilla/5.0' \
+            'https://trading.vietcap.com.vn/api/price/symbols/getAll'
+          echo "== IP may chu =="
+          curl -sS -m 10 https://ipinfo.io/country || true
