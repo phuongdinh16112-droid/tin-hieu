@@ -1,0 +1,20 @@
+{
+  "von_trieu": 500,
+  "rui_ro_moi_lenh_pct": 1.5,
+  "lo_toi_da_ngay_pct": 3,
+  "cat_lo_atr": 3,
+  "trailing_atr": 4,
+  "nhoi_toi_da": 3,
+  "nhoi_khi_di_dung_atr": 1.5,
+  "nhoi_bang_ty_le_lenh_dau": 1,
+  "so_lenh_toi_da_ngay": 2,
+  "ky_quy_pct": 20,
+  "dung_toi_da_von_lam_ky_quy_pct": 80,
+  "phi_truot_gia_diem": 0.6,
+  "huong": "ca_hai",
+  "nguong_z_basis": 1.5,
+  "so_nen_tinh_basis": 60,
+  "khong_mo_lenh_tu": 1400,
+  "bao_dong_co_xu_huong_ngay": true,
+  "am_thanh": false
+}
