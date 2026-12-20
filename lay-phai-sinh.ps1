@@ -1,16 +1,16 @@
 # Lay du lieu phai sinh cho trang "Tin hieu xu huong" tu API cong khai cua Vietcap.
 # Ket qua: file phai-sinh.js nam canh index.html:
-#   window.DERIV_DATA = { updated, src, daily:{VN30F1M,VN30}, hourly:{VN30F1M,VN30}, m1:{VN30F1M,VN30} }
-# Moi nen: [moc, mo, cao, thap, dong, khoi luong]. Moc: ngay yyyyMMdd, gio yyyyMMddHH, phut yyyyMMddHHmm (gio VN).
+#   window.DERIV_DATA = { updated, src, daily:{VN30F1M,VN30}, hourly:{VN30F1M,VN30}, m15:{VN30F1M,VN30} }
+# Moi nen: [moc, mo, cao, thap, dong, khoi luong]. Moc: ngay yyyyMMdd, gio yyyyMMddHH, 15 phut yyyyMMddHHmm (gio VN).
 # VN30F1M la hop dong tuong lai VN30 ky han gan nhat (Vietcap tu noi cac hop dong khi dao han).
 # Gia tinh bang diem chi so; khoi luong phai sinh tinh bang so hop dong.
 #
 # Chay:   powershell -ExecutionPolicy Bypass -File .\lay-phai-sinh.ps1
-# Tuy chon: -Days 5000 -Hours 5000 -Minutes 5000 (Vietcap tra toi da khoang 5000 nen moi lan)
+# Tuy chon: -Days 5000 -Hours 5000 -Minutes 30000 (nen 15 phut co tu 9/2023)
 param(
   [int]$Days = 5000,
   [int]$Hours = 5000,
-  [int]$Minutes = 5000,
+  [int]$Minutes = 30000,
   [string]$Out = (Join-Path $PSScriptRoot 'phai-sinh.js')
 )
 
@@ -52,11 +52,11 @@ function Convert-Bars($b, [string]$Fmt) {
   return $sb.ToString()
 }
 
-$parts = @{ daily = @(); hourly = @(); m1 = @() }
+$parts = @{ daily = @(); hourly = @(); m15 = @() }
 $plan = @(
   @{ k = 'daily'; tf = 'ONE_DAY'; n = $Days; f = 'yyyyMMdd' },
   @{ k = 'hourly'; tf = 'ONE_HOUR'; n = $Hours; f = 'yyyyMMddHH' },
-  @{ k = 'm1'; tf = 'ONE_MINUTE'; n = $Minutes; f = 'yyyyMMddHHmm' }
+  @{ k = 'm15'; tf = 'FIFTEEN_MINUTES'; n = $Minutes; f = 'yyyyMMddHHmm' }
 )
 $fail = @()
 foreach ($sym in 'VN30F1M', 'VN30') {
@@ -70,7 +70,7 @@ foreach ($sym in 'VN30F1M', 'VN30') {
 if (-not ($parts.daily -match '^"VN30F1M"')) { throw 'Khong lay duoc nen ngay VN30F1M' }
 
 $stamp = [DateTimeOffset]::UtcNow.ToOffset($VN).ToString('yyyy-MM-dd HH:mm')
-$js = "window.DERIV_DATA={`"updated`":`"$stamp`",`"src`":`"Vietcap`",`"daily`":{$($parts.daily -join ',')},`"hourly`":{$($parts.hourly -join ',')},`"m1`":{$($parts.m1 -join ',')}};"
+$js = "window.DERIV_DATA={`"updated`":`"$stamp`",`"src`":`"Vietcap`",`"daily`":{$($parts.daily -join ',')},`"hourly`":{$($parts.hourly -join ',')},`"m15`":{$($parts.m15 -join ',')}};"
 [IO.File]::WriteAllText($Out, $js, (New-Object Text.UTF8Encoding $false))
 Write-Host ("Xong: {0:N0} KB -> {1}" -f ((Get-Item $Out).Length / 1KB), $Out)
 if ($fail.Count) { Write-Host ("Khong lay duoc: " + ($fail -join ', ')) }
