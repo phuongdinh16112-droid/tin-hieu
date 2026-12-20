@@ -17,7 +17,7 @@ on:
         options: [thu, sang, chieu]
         default: thu
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: bao-tin-hieu
   cancel-in-progress: false
@@ -44,3 +44,16 @@ jobs:
             'sang'  { ./canh-bao/bao-tin-hieu.ps1 -Until 1135 -NoToast }
             default { ./canh-bao/bao-tin-hieu.ps1 -Until 1458 -NoToast }
           }
+      - name: Ghi so quy (cuoi phien chieu)
+        if: always() && (github.event.schedule == '45 5 * * 1-5' || inputs.che_do == 'chieu')
+        shell: pwsh
+        run: |
+          ./canh-bao/bao-tin-hieu.ps1 -Ledger hom-nay -NoToast
+          git config user.name 'bot-so-quy'
+          git config user.email 'bot-so-quy@users.noreply.github.com'
+          git add canh-bao/so-quy.csv
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Khong co dong moi.'; exit 0 }
+          git commit -m "So quy: phien $((Get-Date).ToUniversalTime().AddHours(7).ToString('dd/MM/yyyy'))"
+          for ($i = 0; $i -lt 3; $i++) { git pull --rebase --quiet; git push; if ($LASTEXITCODE -eq 0) { exit 0 }; Start-Sleep 10 }
+          exit 1

@@ -8,7 +8,7 @@
 # Thử thông báo:        powershell -ExecutionPolicy Bypass -File .\bao-tin-hieu.ps1 -TestToast
 # Gửi về điện thoại qua ntfy: đặt biến môi trường NTFY_TOPIC (hoặc -Topic). Trên GitHub dùng secret NTFY_TOPIC.
 # -Until 1135: dừng sau phiên sáng (GitHub chạy 2 lượt: sáng và chiều). -NoToast: không bật thông báo Windows.
-param([string]$Replay = '', [switch]$TestToast, [switch]$Once, [int]$Until = 1458, [switch]$NoToast, [string]$Topic = $env:NTFY_TOPIC)
+param([string]$Replay = '', [switch]$TestToast, [switch]$Once, [int]$Until = 1458, [switch]$NoToast, [string]$Topic = $env:NTFY_TOPIC, [string]$Ledger = '')
 
 $ErrorActionPreference = 'Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
@@ -222,6 +222,30 @@ if ($TestToast) {
       $sum = "Phiên $($d.ToString('dd/MM')): " + $(if ($R.ev.Count) { ($R.ev | Where-Object { $_.key -notlike '*-trail' } | ForEach-Object { $_.title }) -join ' → ' } else { 'bot không vào lệnh' }) }
   }
   Show-Toast 'Bot VN30F1M: thông báo thử' "Kết nối thành công. $sum" 3; Write-Host "Đã gửi thông báo thử. $sum"; return
+}
+
+# ---------- sổ quỹ: ghi kết quả mô phỏng của phiên vào canh-bao/so-quy.csv (mỗi ngày 1 dòng) ----------
+if ($Ledger) {
+  $now = Now-VN; $Day = if ($Ledger -eq 'hom-nay') { [int]$now.ToString('yyyyMMdd') } else { [int]$Ledger }
+  $file = Join-Path $PSScriptRoot 'so-quy.csv'
+  $head = 'ngay,so_lenh,lai_lo_bot_trieu,lai_lo_bot_pct,chi_tiet,gia_dong,xu_huong,xu_huong_hd,thuc_te_trieu,ghi_chu'
+  if (-not (Test-Path $file)) { [IO.File]::WriteAllText($file, "$head`n", (New-Object Text.UTF8Encoding($false))) }
+  if ((Get-Content $file -Encoding utf8) -match "^$Day,") { Write-Host "Sổ quỹ đã có ngày $Day."; return }
+  $d = [DateTime]::ParseExact("$Day", 'yyyyMMdd', $null); $end = New-Object DateTimeOffset($d.Year, $d.Month, $d.Day, 15, 0, 0, $VN)
+  if ($end -gt $now) { $end = $now }
+  $F = Get-Bars 'VN30F1M' 'FIFTEEN_MINUTES' 400 $end.ToUnixTimeSeconds(); $U = Get-Bars 'VN30' 'FIFTEEN_MINUTES' 400 $end.ToUnixTimeSeconds()
+  if (-not $F -or -not $U) { Write-Host 'Không lấy được dữ liệu, không ghi sổ.'; return }
+  $R = Invoke-Day @(Convert-15 $F | Where-Object { Is-Closed $_ $end }) @(Convert-15 $U | Where-Object { Is-Closed $_ $end }) $Day
+  if (-not $R.last -or $R.last.day -ne $Day) { Write-Host "Không có phiên ngày $Day (nghỉ lễ?), không ghi sổ."; return }
+  $pnl = $R.eq - $P.cap
+  $nE = @($R.ev | Where-Object { $_.key -like '*-entry' }).Count
+  $det = (($R.ev | Where-Object { $_.key -notlike '*-trail' } | ForEach-Object { ($_.text -split ' · ')[0] + ' ' + $_.title }) -join ' | ') -replace '[",\r\n]', ' '
+  $T = Get-TrendNow $end.ToUnixTimeSeconds()
+  $tr = if (-not $T) { '' } elseif ($T.raw -gt 0) { 'LONG' } elseif ($T.raw -lt 0) { 'SHORT_NUA' } else { 'DUNG_NGOAI' }
+  $inv = [Globalization.CultureInfo]::InvariantCulture
+  $row = '{0},{1},{2},{3},"{4}",{5},{6},{7},,' -f $Day, $nE, ([Math]::Round($pnl / 1e6, 2)).ToString($inv), ([Math]::Round($pnl / $P.cap * 100, 2)).ToString($inv), $det, $R.last.c, $tr, $(if ($T) { $T.n } else { '' })
+  [IO.File]::AppendAllText($file, "$row`n", (New-Object Text.UTF8Encoding($false)))
+  Write-Host "Đã ghi sổ quỹ: $row"; return
 }
 
 # ---------- chạy trong phiên ----------
