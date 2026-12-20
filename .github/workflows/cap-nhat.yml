@@ -43,6 +43,8 @@ jobs:
           }
           if ($full) { ./lay-du-lieu.ps1 -Threads 12 }
           ./lay-gia-trong-phien.ps1 -Threads 16
+          # phai sinh VN30F1M: nhe (6 lan goi API), lay lai moi lan chay; loi khong chan cap nhat co phieu
+          try { ./lay-phai-sinh.ps1 } catch { Write-Host "::warning::Lay phai sinh loi: $_" }
           # loi ghi nhat ky khong duoc chan viec cap nhat trang
           if ($full) {
             $srv = Start-Process python3 -ArgumentList '-m','http.server','8000','--bind','127.0.0.1' -PassThru
@@ -62,6 +64,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html data.js live.js journal.js _site/
+          if [ -f phai-sinh.js ]; then cp phai-sinh.js _site/; fi
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
