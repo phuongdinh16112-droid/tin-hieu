@@ -22,7 +22,7 @@ function Now-VN { [DateTimeOffset]::UtcNow.ToOffset($VN) }
 # ---------- tham số ----------
 $P = @{
   cap = [double]$Cfg.von_trieu * 1e6; risk = [double]$Cfg.rui_ro_moi_lenh_pct / 100; dayLoss = [double]$Cfg.lo_toi_da_ngay_pct / 100
-  kS = [double]$Cfg.cat_lo_atr; kT = [double]$Cfg.trailing_atr; pyr = [int]$Cfg.nhoi_toi_da; pyrStep = [double]$Cfg.nhoi_khi_di_dung_atr
+  kS = [double]$Cfg.cat_lo_atr; kT = [double]$Cfg.trailing_atr; tr2At = [double]$Cfg.siet_trailing_khi_lai_R; tr2K = [double]$Cfg.siet_trailing_atr; pyr = [int]$Cfg.nhoi_toi_da; pyrStep = [double]$Cfg.nhoi_khi_di_dung_atr
   pyrFrac = [double]$Cfg.nhoi_bang_ty_le_lenh_dau; maxT = [int]$Cfg.so_lenh_toi_da_ngay; mar = [double]$Cfg.ky_quy_pct / 100
   marUse = [double]$Cfg.dung_toi_da_von_lam_ky_quy_pct / 100; cost = [double]$Cfg.phi_truot_gia_diem; t = [double]$Cfg.nguong_z_basis
   N = [int]$Cfg.so_nen_tinh_basis; cut = [int]$Cfg.khong_mo_lenh_tu; M = 1e5; lossPause = [int]$Cfg.nghi_sau_so_lenh_thua_lien_tiep
@@ -129,7 +129,7 @@ function Invoke-Day($F, $U, [int]$Day) {
       } else {
         $pos.ext = if ($pos.dir -gt 0) { [Math]::Max($pos.ext, $b.h) } else { [Math]::Min($pos.ext, $b.l) }
         $oldStop = $pos.stop
-        if (-not [double]::IsNaN($atr[$i])) { $tt = $pos.ext - $pos.dir * $P.kT * $atr[$i]; if (($pos.dir -gt 0 -and $tt -gt $pos.stop) -or ($pos.dir -lt 0 -and $tt -lt $pos.stop)) { $pos.stop = $tt; $pos.moved = $true } }
+        if (-not [double]::IsNaN($atr[$i])) { $kT = $P.kT; if ($P.tr2At -and $pos.dir * ($pos.ext - $pos.entry0) -ge $P.tr2At * $pos.d0) { $kT = $P.tr2K }; $tt = $pos.ext - $pos.dir * $kT * $atr[$i]; if (($pos.dir -gt 0 -and $tt -gt $pos.stop) -or ($pos.dir -lt 0 -and $tt -lt $pos.stop)) { $pos.stop = $tt; $pos.moved = $true } }
         if ($b.last) { $why = 'eod'; $px = $b.c; $closed = $true }
         elseif ($ex[$i]) { $why = 'sig'; $px = $b.c; $closed = $true }
         elseif ($P.pyr -gt $pos.adds -and $b.hm -lt $P.cut -and -not [double]::IsNaN($atr[$i]) -and $pos.dir * ($b.c - $pos.lastAdd) -ge $P.pyrStep * $atr[$i]) {
@@ -160,7 +160,7 @@ function Invoke-Day($F, $U, [int]$Day) {
       $nC = [Math]::Min([Math]::Floor($E * $P.risk / ($dist * $MUL)), [Math]::Floor($E * $P.marUse / ($b.c * $MUL * $P.mar)))
       if ($nC -ge 1) {
         $cash -= $fee * $nC; $nT++
-        $pos = @{ dir = $s; N = $nC; N0 = $nC; fees = $fee * $nC; adds = 0; lastAdd = $b.c; entry = $b.c; stop = $b.c - $s * $dist; ext = $b.c; moved = $false }
+        $pos = @{ dir = $s; N = $nC; N0 = $nC; fees = $fee * $nC; adds = 0; lastAdd = $b.c; entry = $b.c; stop = $b.c - $s * $dist; ext = $b.c; moved = $false; entry0 = $b.c; d0 = $dist }
         $nextAdd = $b.c + $s * $P.pyrStep * $atr[$i]
         $ev.Add(@{ key = "$($b.k)-entry"; bar = $b.k; title = "VÀO $(if ($s -gt 0) { 'LONG' } else { 'SHORT' }) $nC HĐ VN30F1M"; text = "$tm · giá ~$(& $fmt $b.c) · CẮT LỖ $(& $fmt $pos.stop) · basis lệch z=$($z[$i].ToString('N2')) · nhồi nếu giá tới $(& $fmt $nextAdd) · đóng muộn nhất ở ATC" })
       }
