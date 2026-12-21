@@ -19,5 +19,6 @@
   "bao_dong_co_xu_huong_ngay": false,
   "siet_trailing_khi_lai_R": 1.25,
   "siet_trailing_atr": 2,
+  "khoi_luong_khi_xu_huong_bien_dong": 0.5,
   "am_thanh": false
 }

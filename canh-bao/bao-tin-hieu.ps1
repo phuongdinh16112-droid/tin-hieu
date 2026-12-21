@@ -25,7 +25,7 @@ $P = @{
   kS = [double]$Cfg.cat_lo_atr; kT = [double]$Cfg.trailing_atr; tr2At = [double]$Cfg.siet_trailing_khi_lai_R; tr2K = [double]$Cfg.siet_trailing_atr; pyr = [int]$Cfg.nhoi_toi_da; pyrStep = [double]$Cfg.nhoi_khi_di_dung_atr
   pyrFrac = [double]$Cfg.nhoi_bang_ty_le_lenh_dau; maxT = [int]$Cfg.so_lenh_toi_da_ngay; mar = [double]$Cfg.ky_quy_pct / 100
   marUse = [double]$Cfg.dung_toi_da_von_lam_ky_quy_pct / 100; cost = [double]$Cfg.phi_truot_gia_diem; t = [double]$Cfg.nguong_z_basis
-  N = [int]$Cfg.so_nen_tinh_basis; cut = [int]$Cfg.khong_mo_lenh_tu; M = 1e5; lossPause = [int]$Cfg.nghi_sau_so_lenh_thua_lien_tiep
+  N = [int]$Cfg.so_nen_tinh_basis; cut = [int]$Cfg.khong_mo_lenh_tu; M = 1e5; lossPause = [int]$Cfg.nghi_sau_so_lenh_thua_lien_tiep; regCut = [double]$Cfg.khoi_luong_khi_xu_huong_bien_dong
   dir = $(switch ($Cfg.huong) { 'chi_long' { 1 } 'chi_short' { -1 } default { 0 } })
 }
 
@@ -157,18 +157,35 @@ function Invoke-Day($F, $U, [int]$Day) {
     $s = $en[$i]
     if (-not $pos -and $s -ne 0 -and -not $halted -and -not ($P.lossPause -and $streak -ge $P.lossPause) -and $nT -lt $P.maxT -and -not $b.last -and $b.hm -lt $P.cut -and ($P.dir -eq 0 -or $P.dir -eq $s) -and -not [double]::IsNaN($atr[$i])) {
       $dist = $P.kS * $atr[$i]; $E = $cash
-      $nC = [Math]::Min([Math]::Floor($E * $P.risk / ($dist * $MUL)), [Math]::Floor($E * $P.marUse / ($b.c * $MUL * $P.mar)))
+      $rg = Get-Regime $b.day; $rm = if ($rg -and $rg.xu -and $rg.bd -and $P.regCut) { $P.regCut } else { 1 }
+      $nC = [Math]::Min([Math]::Floor($E * $P.risk * $rm / ($dist * $MUL)), [Math]::Floor($E * $P.marUse / ($b.c * $MUL * $P.mar)))
       if ($nC -ge 1) {
         $cash -= $fee * $nC; $nT++
         $pos = @{ dir = $s; N = $nC; N0 = $nC; fees = $fee * $nC; adds = 0; lastAdd = $b.c; entry = $b.c; stop = $b.c - $s * $dist; ext = $b.c; moved = $false; entry0 = $b.c; d0 = $dist }
         $nextAdd = $b.c + $s * $P.pyrStep * $atr[$i]
-        $ev.Add(@{ key = "$($b.k)-entry"; bar = $b.k; title = "VÀO $(if ($s -gt 0) { 'LONG' } else { 'SHORT' }) $nC HĐ VN30F1M"; text = "$tm · giá ~$(& $fmt $b.c) · CẮT LỖ $(& $fmt $pos.stop) · basis lệch z=$($z[$i].ToString('N2')) · nhồi nếu giá tới $(& $fmt $nextAdd) · đóng muộn nhất ở ATC" })
+        $ev.Add(@{ key = "$($b.k)-entry"; bar = $b.k; title = "VÀO $(if ($s -gt 0) { 'LONG' } else { 'SHORT' }) $nC HĐ VN30F1M"; text = "$tm · giá ~$(& $fmt $b.c) · CẮT LỖ $(& $fmt $pos.stop) · basis lệch z=$($z[$i].ToString('N2')) · nhồi nếu giá tới $(& $fmt $nextAdd) · đóng muộn nhất ở ATC$(if ($rg) { " · thị trường $($rg.name)$(if ($rm -ne 1) { ', đánh ' + ($rm * 100) + '% khối lượng' })" })" })
       }
     }
     $lastEq = $cash + $(if ($pos) { $pos.dir * ($b.c - $pos.entry) * $pos.N * $MUL } else { 0 })
   }
   $ev = @($ev | Where-Object { [Math]::Floor([double]$_.bar / 1e4) -eq $Day })
   return @{ ev = $ev; pos = $pos; z = $z[$cnt - 1]; atr = $atr[$cnt - 1]; last = $Bars[$cnt - 1]; eq = $lastEq; dayEq = $dayEq; halted = $halted }
+}
+
+# ---------- giai đoạn thị trường (chỉ dùng dữ liệu tới phiên trước ngày $D) ----------
+# XU = hiệu suất giá 20 phiên > 0,3 (đang có xu hướng); BIEN_DONG = biến động 20 phiên cao hơn 60% các lần đo trong ~1 năm
+$Script:DailyC = $null; $Script:RegCache = @{}
+function Get-Regime([int]$D) {
+  if ($Script:RegCache.ContainsKey($D)) { return $Script:RegCache[$D] }
+  if (-not $Script:DailyC) { $b = Get-Bars 'VN30F1M' 'ONE_DAY' 700 ((Now-VN).ToUnixTimeSeconds()); if (-not $b) { return $null }
+    $Script:DailyC = @(for ($i = 0; $i -lt $b.t.Count; $i++) { [pscustomobject]@{ d = [int][DateTimeOffset]::FromUnixTimeSeconds([long]$b.t[$i]).ToOffset($VN).ToString('yyyyMMdd'); c = [double]$b.c[$i] } }) }
+  $c = @($Script:DailyC | Where-Object { $_.d -lt $D } | ForEach-Object { $_.c }); $j = $c.Count - 1; if ($j -lt 251) { return $null }
+  $path = 0.0; for ($k = $j - 19; $k -le $j; $k++) { $path += [Math]::Abs($c[$k] - $c[$k - 1]) }; $er = if ($path) { [Math]::Abs($c[$j] - $c[$j - 20]) / $path } else { 0 }
+  $rv = { param($k0) $s = 0.0; $q = 0.0; for ($k = $k0 - 19; $k -le $k0; $k++) { $r = [Math]::Log($c[$k] / $c[$k - 1]); $s += $r; $q += $r * $r }; [Math]::Sqrt([Math]::Max(0.0, $q / 20 - ($s / 20) * ($s / 20))) }
+  $v = & $rv $j; $below = 0; $tot = 0; for ($k = $j - 230; $k -lt $j; $k += 5) { $tot++; if ((& $rv $k) -lt $v) { $below++ } }
+  $x = @{ er = $er; vp = $below / $tot; xu = ($er -gt 0.3); bd = ($below / $tot -gt 0.6) }
+  $x.name = "$(if ($x.xu) { 'có xu hướng' } else { 'đi ngang' }), $(if ($x.bd) { 'biến động mạnh' } else { 'biến động êm' })"
+  $Script:RegCache[$D] = $x; return $x
 }
 
 # ---------- động cơ xu hướng ngày ----------
