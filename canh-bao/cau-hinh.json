@@ -13,7 +13,7 @@
   "phi_truot_gia_diem": 0.6,
   "huong": "ca_hai",
   "nguong_z_basis": 1.5,
-  "so_nen_tinh_basis": 60,
+  "so_nen_tinh_basis": 120,
   "khong_mo_lenh_tu": 1400,
   "nghi_sau_so_lenh_thua_lien_tiep": 2,
   "bao_dong_co_xu_huong_ngay": false,
