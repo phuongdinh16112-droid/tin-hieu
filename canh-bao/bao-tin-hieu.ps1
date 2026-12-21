@@ -25,7 +25,7 @@ $P = @{
   kS = [double]$Cfg.cat_lo_atr; kT = [double]$Cfg.trailing_atr; pyr = [int]$Cfg.nhoi_toi_da; pyrStep = [double]$Cfg.nhoi_khi_di_dung_atr
   pyrFrac = [double]$Cfg.nhoi_bang_ty_le_lenh_dau; maxT = [int]$Cfg.so_lenh_toi_da_ngay; mar = [double]$Cfg.ky_quy_pct / 100
   marUse = [double]$Cfg.dung_toi_da_von_lam_ky_quy_pct / 100; cost = [double]$Cfg.phi_truot_gia_diem; t = [double]$Cfg.nguong_z_basis
-  N = [int]$Cfg.so_nen_tinh_basis; cut = [int]$Cfg.khong_mo_lenh_tu; M = 1e5
+  N = [int]$Cfg.so_nen_tinh_basis; cut = [int]$Cfg.khong_mo_lenh_tu; M = 1e5; lossPause = [int]$Cfg.nghi_sau_so_lenh_thua_lien_tiep
   dir = $(switch ($Cfg.huong) { 'chi_long' { 1 } 'chi_short' { -1 } default { 0 } })
 }
 
@@ -110,11 +110,13 @@ function Invoke-Day($F, $U, [int]$Day) {
   $from = -1; for ($i = 0; $i -lt $cnt; $i++) { if ($Bars[$i].day -eq $Day) { $from = $i; break } }
   $ev = New-Object System.Collections.Generic.List[object]
   if ($from -lt 1) { return @{ ev = $ev; pos = $null; z = $null; atr = $null; bars = 0 } }
-  $MUL = $P.M; $fee = $P.cost / 2 * $MUL; $cash = $P.cap; $lastEq = $cash; $dayEq = $cash; $nT = 0; $halted = $false; $pos = $null
+  # chạy từ phiên trước để biết chuỗi lệnh thua liên tiếp (nghỉ sau N lệnh thua), chỉ báo việc của phiên $Day
+  $from0 = $from; if ($from -gt 1) { $d0 = $Bars[$from - 1].day; $from0 = $from - 1; while ($from0 -gt 1 -and $Bars[$from0 - 1].day -eq $d0) { $from0-- } }
+  $MUL = $P.M; $fee = $P.cost / 2 * $MUL; $cash = $P.cap; $lastEq = $cash; $dayEq = $cash; $nT = 0; $halted = $false; $pos = $null; $streak = 0
   $fmt = { param($x) $x.ToString('N1', [Globalization.CultureInfo]'vi-VN') }
-  for ($i = $from; $i -lt $cnt; $i++) {
+  for ($i = $from0; $i -lt $cnt; $i++) {
     $b = $Bars[$i]; $tm = '{0:00}:{1:00}' -f [Math]::Floor($b.hm / 100), ($b.hm % 100)
-    if ($b.first) { $dayEq = $lastEq; $nT = 0; $halted = $false }
+    if ($b.first) { if ($b.day -eq $Day) { $cash = $P.cap; $lastEq = $cash }; $dayEq = $lastEq; $nT = 0; $halted = $false; if ($P.lossPause -and $streak -ge $P.lossPause) { $streak = 0 } }
     if ($pos) {
       $room = [Math]::Max(0, $P.dayLoss * $dayEq + ($lastEq - $dayEq)); $capPx = $Bars[$i - 1].c - $pos.dir * $room / ($pos.N * $MUL)
       $eff = if ($pos.dir -gt 0) { [Math]::Max($pos.stop, $capPx) } else { [Math]::Min($pos.stop, $capPx) }
@@ -146,14 +148,14 @@ function Invoke-Day($F, $U, [int]$Day) {
         }
       }
       if ($closed) {
-        $net = $pos.dir * ($px - $pos.entry) * $pos.N * $MUL - $fee * $pos.N; $cash += $net; $pnl = $net - $pos.fees
+        $net = $pos.dir * ($px - $pos.entry) * $pos.N * $MUL - $fee * $pos.N; $cash += $net; $pnl = $net - $pos.fees; $streak = if ($pnl -lt 0) { $streak + 1 } else { 0 }
         $W = @{ stop = 'Chạm cắt lỗ'; trail = 'Chạm trailing stop'; eod = 'Đóng ATC'; sig = 'Basis đã về bình thường, chốt'; day = 'CHẠM LỖ TỐI ĐA NGÀY, nghỉ hết hôm nay' }
         $ev.Add(@{ key = "$($b.k)-exit"; bar = $b.k; title = "THOÁT LỆNH: $($W[$why])"; text = "$tm · đóng $($pos.N) HĐ $(if ($pos.dir -gt 0) { 'LONG' } else { 'SHORT' }) ~$(& $fmt $px) · lãi/lỗ ước tính $(([Math]::Round($pnl / 1e6, 1)).ToString('N1', [Globalization.CultureInfo]'vi-VN')) triệu" })
         $pos = $null
       }
     }
     $s = $en[$i]
-    if (-not $pos -and $s -ne 0 -and -not $halted -and $nT -lt $P.maxT -and -not $b.last -and $b.hm -lt $P.cut -and ($P.dir -eq 0 -or $P.dir -eq $s) -and -not [double]::IsNaN($atr[$i])) {
+    if (-not $pos -and $s -ne 0 -and -not $halted -and -not ($P.lossPause -and $streak -ge $P.lossPause) -and $nT -lt $P.maxT -and -not $b.last -and $b.hm -lt $P.cut -and ($P.dir -eq 0 -or $P.dir -eq $s) -and -not [double]::IsNaN($atr[$i])) {
       $dist = $P.kS * $atr[$i]; $E = $cash
       $nC = [Math]::Min([Math]::Floor($E * $P.risk / ($dist * $MUL)), [Math]::Floor($E * $P.marUse / ($b.c * $MUL * $P.mar)))
       if ($nC -ge 1) {
@@ -165,6 +167,7 @@ function Invoke-Day($F, $U, [int]$Day) {
     }
     $lastEq = $cash + $(if ($pos) { $pos.dir * ($b.c - $pos.entry) * $pos.N * $MUL } else { 0 })
   }
+  $ev = @($ev | Where-Object { [Math]::Floor([double]$_.bar / 1e4) -eq $Day })
   return @{ ev = $ev; pos = $pos; z = $z[$cnt - 1]; atr = $atr[$cnt - 1]; last = $Bars[$cnt - 1]; eq = $lastEq; dayEq = $dayEq; halted = $halted }
 }
 
