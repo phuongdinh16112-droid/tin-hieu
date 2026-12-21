@@ -5,10 +5,9 @@
 # Can secret NTFY_TOPIC (Settings > Secrets and variables > Actions) = ten kenh ntfy cua ban.
 # Chay tay: Actions > Bao tin hieu VN30F1M > Run workflow > che_do "thu" de gui 1 tin thu.
 name: Bao tin hieu VN30F1M
+# 21/12/2026: TAT lich tu chay - quy chi giu 1 bot (bot chinh G + Tu doanh, repo vn30f-signal-bot).
+# Muon bat lai: khoi phuc 2 dong cron '40 1 * * 1-5' va '45 5 * * 1-5' duoi muc schedule.
 on:
-  schedule:
-    - cron: '40 1 * * 1-5'
-    - cron: '45 5 * * 1-5'
   workflow_dispatch:
     inputs:
       che_do:
