@@ -1011,6 +1011,8 @@ async function pollLive(){if(liveBusy||SRC!=='real')return;liveBusy=true;
   buildReal(window.REAL_DATA);srcNote();renderAll();if($('#dlg').open&&st.sel)openDetail(st.sel)}
  catch(e){}finally{liveBusy=false}}
 // Nhịp 5 giây: mã đang thấy; cứ 30 giây (hoặc khi quay lại trang): đủ 387 mã. Trang ẩn thì ngừng.
+// Trang GitHub: 5 phút kiểm tra một lần, có bản mới thì tự tải lại (tránh bị kẹt bản lưu tạm).
+const BUILD='__BUILD__';if(ONPAGES&&BUILD.indexOf('__')<0)setInterval(async()=>{if(document.hidden)return;try{const t=await (await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([0-9a-f]{7,})'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1].slice(0,7)+location.hash)}catch(e){}},300000);
 function liveLoop(){if(!CANNET)return;rtTick(true);
  setInterval(()=>{if(inSession())rtTick(Date.now()-rtBuilt>=30000)},5000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inSession())rtTick(true)});
