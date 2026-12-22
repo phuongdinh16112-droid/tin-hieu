@@ -278,8 +278,6 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
   <svg id="acC" viewBox="0 0 800 220" preserveAspectRatio="none" style="width:100%;height:220px" role="img" aria-label="Đường vốn tài khoản so với VN-Index"></svg>
   <div class="yr" id="acY"></div>
  </div>
- <h3>Lợi nhuận trung bình mỗi lệnh theo năm</h3>
- <div class="yr" id="pfY"></div>
  <h3>Lệnh đóng gần nhất</h3>
  <div class="tbox"><table id="pfT"><thead><tr><th>Mã CK</th><th>Ngày mua</th><th>Giá mua</th><th>Ngày bán</th><th>Giá bán TB</th><th>T1</th><th>T2</th><th>Số phiên</th><th>Lãi/lỗ</th></tr></thead><tbody></tbody></table></div>
 </section>
@@ -759,8 +757,6 @@ function renderBT10(B){$('#acBox').hidden=false;const P=B.pts,n=P.length,eq=P[n-
  const ys={};P.forEach((p,i)=>{const y=yr(p[0]),a=i?P[i-1]:p;if(!ys[y])ys[y]=[a[1],a[2],p[1],p[2]];ys[y][2]=p[1];ys[y][3]=p[2]});
  const rows=Object.entries(ys).map(([y,[a,ia,b,ib]])=>[y,b/a-1,ib/ia-1]),ym=Math.max(.01,...rows.map(r=>Math.abs(r[1])));
  $('#acY').innerHTML=rows.map(([y,v,iv])=>`<div><span>${y}</span><i style="width:${Math.abs(v)/ym*100}%;background:var(--${v>=0?'up':'dn'})"></i><span class="${cls(v)}">${pct(v)} <span class="mut">· VN-Index ${pct(iv)}</span></span></div>`).join('');
- const py=Object.entries(B.py),pm=Math.max(.01,...py.map(([,a])=>Math.abs(a[1])));
- $('#pfY').innerHTML=py.map(([y,[c,v,w]])=>`<div><span>${y}</span><i style="width:${Math.abs(v)/pm*100}%;background:var(--${v>=0?'up':'dn'})"></i><span class="${cls(v)}">${pct(v)} · ${c} lệnh · thắng ${Math.round(w*100)}%</span></div>`).join('');
  $('#pfTitle').textContent=`Hệ thống ngắn hạn 2017–2026: ${B.n} lệnh trên ${B.u} mã, thắng ${Math.round(B.wr*100)}%, lãi trung bình ${pct(B.avg)} mỗi lệnh`}
 function renderPerf(){
  const md=$('#pfMode').value,tr=U.flatMap(x=>sysOf(x,md).trades.map(t=>({...t,x,b:sysOf(x,md).b}))),s=stats(tr);
@@ -770,9 +766,6 @@ function renderPerf(){
  const pf=cl.filter(t=>t.ret>0).reduce((a,t)=>a+t.ret,0)/Math.max(1e-9,-cl.filter(t=>t.ret<=0).reduce((a,t)=>a+t.ret,0));
  $('#pfTitle').textContent=`Hệ thống ${md==='S'?'ngắn':'trung'} hạn: ${s.n} lệnh, thắng ${Math.round(s.wr*100)}%, lãi trung bình ${pct(s.avg)} mỗi lệnh`;
  $('#pfK').innerHTML=[[Math.round(s.wr*100)+'%','Tỷ lệ thắng'],[`<span class="up">${pct(s.aw)}</span>`,'Lãi TB lệnh thắng'],[`<span class="dn">${pct(s.al)}</span>`,'Lỗ TB lệnh thua'],[pf.toFixed(2),'Profit factor'],[hold.toFixed(0)+(md==='S'?' phiên':' tuần'),'Thời gian giữ TB'],[tr.filter(t=>t.open).length,'Vị thế đang mở']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
- const yrs={};cl.forEach(t=>{const y=DAYS[t.b[t.si].d].getFullYear();(yrs[y]=yrs[y]||[]).push(t.ret)});
- const mx=Math.max(.01,...Object.values(yrs).map(a=>Math.abs(a.reduce((x,y)=>x+y,0)/a.length)));
- $('#pfY').innerHTML=Object.entries(yrs).map(([y,a])=>{const v=a.reduce((x,y)=>x+y,0)/a.length,w=a.filter(r=>r>0).length/a.length;return`<div><span>${y}</span><i style="width:${Math.abs(v)/mx*100}%;background:var(--${v>=0?'up':'dn'})"></i><span class="${cls(v)}">${pct(v)} · ${a.length} lệnh · thắng ${Math.round(w*100)}%</span></div>`}).join('');
  if(B10)renderBT10(B10);
  $('#pfT tbody').innerHTML=cl.sort((a,b)=>b.b[b.si].d-a.b[a.si].d).slice(0,80).map(t=>`<tr data-t="${esc(t.x.t)}"><td class="tk">${esc(t.x.t)}</td><td>${fd(t.b[t.bi].d)}</td><td>${rpx(t.x,t.bp,t.b[t.bi].d)}</td><td>${fd(t.b[t.si].d)}</td><td>${rpx(t.x,t.sp,t.b[t.si].d)}</td><td class="${t.t1I>=0?'tp':'mut'}">${t.t1I>=0?'Đạt':'–'}</td><td class="${t.t2I>=0?'tp':'mut'}">${t.t2I>=0?'Đạt':'–'}</td><td>${t.si-t.bi}</td><td class="${cls(t.ret)}"><b>${pct(t.ret)}</b></td></tr>`).join('')}
 
