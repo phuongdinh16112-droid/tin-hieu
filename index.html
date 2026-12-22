@@ -302,7 +302,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Tham số đã tối ưu bằng backtest (trong mẫu 2023–2024, kiểm chứng 2025–2026). Hệ tuần giữ tham số cũ, chưa kiểm chứng.
-const CFG={d:{n:20,mult:3,trail:2.5,k1:3,k2:6},w:{n:10,mult:2.5,k1:2,k2:4},idx:{n:10,mult:2.5},rsMin:50,obMax:80,extMax:1.5,minLiq:10e9,secTop:5,riskPer:.015,maxPos:.2,fee:0.0015,tax:0.001,sigBars:2};
+const CFG={d:{n:30,mult:3,trail:2.5,k1:3,k2:6},w:{n:10,mult:2.5,k1:2,k2:4},idx:{n:10,mult:2.5},rsMin:50,obMax:80,extMax:1.5,minLiq:10e9,secTop:5,riskPer:.015,maxPos:.2,fee:0.0015,tax:0.001,sigBars:2};
 
 /* ===== dữ liệu mô phỏng ===== */
 const RAW={
@@ -720,7 +720,7 @@ function renderLog(){renderJournal();
 
 // Tài khoản: tiền mặt, tối đa K mã, tối đa secMax mã/ngành, tỷ trọng theo rủi ro (tối đa maxPos), định giá mỗi phiên.
 // Phiên có nhiều tín hiệu hơn sức mua thì ưu tiên thanh khoản cao (tốt hơn ưu tiên RS trên rổ theo từng thời điểm). Đây là con số sát thực tế hơn thống kê từng lệnh.
-const ACC={K:10,secMax:3,riskPer:.015,maxPos:.1};
+const ACC={K:10,secMax:2,riskPer:.015,maxPos:.1};
 function acctSim(tr,d0){const byE={};tr.forEach(t=>{const d=t.b[t.bi].d;if(d>=d0)(byE[d]=byE[d]||[]).push(t)});
  const ND=DAYS.length;let cash=1,open=[],peak=1,dd=0,expo=0,nd=0,skip=0,done=0;const curve=[];
  const cpx=(p,d)=>{const i=p.x.pos.get(d);if(i!=null)p.lc=p.x.D[i].c;return p.lc};
