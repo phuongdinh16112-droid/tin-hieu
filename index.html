@@ -232,7 +232,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
   <h3>Nhật ký thực tế</h3>
   <p class="note" id="jNote"></p>
   <div class="kpis" id="jK"></div>
-  <div class="tbox"><table id="jT"><thead><tr><th>Phiên ghi</th><th>Mã CK</th><th>Hạng</th><th>RS</th><th>Giá báo Mua</th><th>Cắt lỗ lúc báo</th><th>Trạng thái</th><th>Giá bán / hiện tại</th><th>Lãi/lỗ</th><th title="Engine hiện tại có còn cho tín hiệu Mua ở phiên đó không. Lệch nghĩa là luật đã đổi hoặc dữ liệu đã sửa">Engine hiện tại</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbox"><table id="jT"><thead><tr><th>Phiên ghi</th><th>Mã CK</th><th>Hạng</th><th>RS</th><th>Giá báo Mua</th><th>Cắt lỗ lúc báo</th><th>Trạng thái</th><th>Giá bán / hiện tại</th><th>Lãi/lỗ</th></tr></thead><tbody></tbody></table></div>
   <h3>Tín hiệu gần đây</h3>
  </div>
  <div class="tools">
@@ -264,7 +264,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
  <h3>Xếp hạng ngành</h3>
  <div class="tbox"><table id="cyT"><thead><tr><th>Hạng</th><th>Ngành</th><th>Nhóm chu kỳ</th><th title="Hiệu suất 20 phiên của ngành trừ VN-Index">20 phiên vs VNI</th><th title="Hiệu suất 63 phiên của ngành trừ VN-Index">63 phiên vs VNI</th><th title="Tỷ trọng giá trị giao dịch 20 phiên so với trung bình 120 phiên; trên 1 là tiền đang vào">Dòng tiền</th><th title="Tỷ lệ mã trong ngành có giá trên TS">Độ rộng</th><th>Hạng 20 phiên trước</th><th>Mã mạnh nhất</th><th>Tín hiệu đang có</th></tr></thead><tbody></tbody></table></div>
  <h3>Danh sách ưu tiên: mã khỏe thuộc ngành dẫn dắt</h3>
- <div class="tbox"><table id="cyP"><thead><tr><th>Mã CK</th><th>Ngành</th><th>Hạng ngành</th><th>Giá</th><th>RS</th><th>Cách MA20</th><th>Tín hiệu</th><th>Gợi ý</th></tr></thead><tbody></tbody></table></div>
+ <div class="tbox"><table id="cyP"><thead><tr><th>Mã CK</th><th>Ngành</th><th>Hạng ngành</th><th>Giá</th><th>RS</th><th>Cách MA20</th><th>Tín hiệu</th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <section class="view" id="v-hieu-suat">
@@ -495,7 +495,7 @@ function calcFocus(){U.forEach(x=>x.focus=false);FOCUS=[];if(!SEC||!U.length)ret
    act=m.sig==='Thị trường giảm'?'Đủ điều kiện mã; chờ VN-Index đảo chiều tăng':m.sig==='Ngành yếu'?'Chờ ngành vào nhóm mạnh':m.sig==='Mua yếu'?'Tín hiệu hạng C, chờ cải thiện':'Đã chạy xa, chờ chỉnh về gần MA20'}
   else if(!m.up){const ts=m.T.ts[n],dist=(ts-p)/a;if(dist<=1.5){st='Chờ vượt TS';trig=ts;stop=ts-CFG.d.mult*a;pos=20-dist*6;
    const ext=(ts-m20)/a,miss=[!mUp&&'VN-Index tăng',!(rk<=CFG.secTop)&&'ngành mạnh',!(ext<CFG.extMax)&&'giá gần MA20'].filter(Boolean);
-   act=`Mua khi đóng cửa trên ${px(ts)}`+(miss.length?` (còn thiếu: ${miss.join(', ')})`:'')}}
+   act=`Mua khi đóng cửa trên ${px(ts)}`}}
   if(!st||!(rec.n>=2&&rec.avg>0))return null;
   // RS thấp vẫn giữ nếu mã từng ăn sóng tốt (TB ≥ 5%/sóng): thành tích sóng là tiêu chí đã kiểm chứng, RS thì không
   if(st!=='Nắm giữ'&&!((x.rs||0)>=CFG.rsMin||rec.avg>=.05))return null;
@@ -629,11 +629,11 @@ function pass(x,f){
  return true}
 
 const COLS=md=>{const S=md==='S',fr=S?['H1','H3','D']:['D','W','M'],m=x=>sysOf(x,md);return[
- ['t','Mã CK',x=>x.t],['sec','Nhóm ngành',x=>x.sec],['price','Giá',x=>x.price],['chg','+/− Giá',x=>x.chg],['vol','Khối lượng',x=>x.vol],
+ ['t','Mã CK',x=>x.t],['sec','Nhóm ngành',x=>x.sec],['price','Giá',x=>x.price],['chg','+/− Giá',x=>x.chg],
  ['ts','TS / Stop',x=>m(x).ts],['sig','Tín hiệu',x=>-['Mua','Chốt lời T2','Chốt lời T1','Nắm giữ','Quá xa MA20','Ngành yếu','Thị trường giảm','Thanh khoản thấp','Mua yếu','Bán','Đứng ngoài'].indexOf(m(x).sig)],['gr','Hạng',x=>m(x).gi?'CBA'.indexOf(m(x).gi.g):-1],...(S?[['risk','Rủi ro · Tỷ trọng',x=>m(x).open?m(x).open.risk:9]]:[]),
- ['kn',S?'Ngày KN':'Tuần KN',x=>m(x).kn??-1],['knp','Giá KN',x=>m(x).knP??0],['pnl','Lợi nhuận',x=>m(x).pnl??-9],['tp',S?'T+':'T+(W)',x=>m(x).since??-1],
- ['vr','% Vol',x=>m(x).vr],...fr.map(f=>['dr'+f,'Drg-'+f,x=>x.dr[f]?x.dr[f].v:-1]),
- ['mf','Dòng tiền',x=>m(x).mf.v],['core','Core',x=>m(x).core],['t1','Target 1',x=>m(x).open?m(x).open.t1:0],['t2','Target 2',x=>m(x).open?m(x).open.t2:0],['rs','RS',x=>x.rs]]};
+ ['knp','Giá KN',x=>m(x).knP??0],['pnl','Lợi nhuận',x=>m(x).pnl??-9],['tp',S?'T+':'T+(W)',x=>m(x).since??-1],
+ 
+ ['mf','Dòng tiền',x=>m(x).mf.v],['t1','Target 1',x=>m(x).open?m(x).open.t1:0],['t2','Target 2',x=>m(x).open?m(x).open.t2:0],['rs','RS',x=>x.rs]]};
 
 function cell(k,x,md){const m=sysOf(x,md),o=m.open;
  switch(k){
@@ -711,8 +711,8 @@ function renderJournal(){const J=window.JOURNAL,box=$('#jBox');if(!J||!J.length|
  const w=cl.filter(r=>r.ret>0).length,mm=rows.filter(r=>r.match===false).length;
  $('#jK').innerHTML=[[J.length,`Phiên đã ghi (${dk2s(J[0].d)} → ${dk2s(J[J.length-1].d)})`],[rows.length,'Tín hiệu Mua đã ghi'],[`${cl.length} · ${op.length}`,'Đã bán · đang giữ'],[cl.length?`${Math.round(w/cl.length*100)}% <span class="mut">/ ${Math.round(bw*100)}%</span>`:`– <span class="mut">/ ${Math.round(bw*100)}%</span>`,'Tỷ lệ thắng: thực tế / backtest'],[`<span class="${cls(avg(cl))}">${pct(avg(cl))}</span> <span class="mut">/ ${pct(ba)}</span>`,'Lãi TB lệnh đã bán: thực tế / backtest'],[`<span class="${cls(avg(op))}">${pct(avg(op))}</span>`,'Lãi TB lệnh đang giữ (tạm tính)']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
  $('#jNote').innerHTML=`<b id="jChain"></b>${mm?` <b class="dn">${mm} tín hiệu đã ghi lệch với engine hiện tại.</b>`:''}`;
- jVerify(J).then(v=>{const e=$('#jChain');if(!e)return;e.textContent=v===true?'Chuỗi kiểm tra: hợp lệ, chưa dòng nào bị sửa.':v===null?'':`Chuỗi kiểm tra GÃY tại phiên ${dk2s(v)}: nhật ký đã bị sửa.`;e.className=v===true?'up':v===null?'':'dn'});
- $('#jT tbody').innerHTML=rows.length?rows.slice().reverse().map(r=>`<tr data-t="${esc(r.t)}"><td>${dk2s(r.d)}</td><td><span class="tk">${esc(r.t)}</span>${r.f?' <span class="mut" title="Thuộc danh mục tập trung lúc báo">★</span>':''}</td><td>${esc(r.g||'–')}</td><td>${r.rs}</td><td>${px(r.p/1000)}</td><td>${r.st?px(r.st/1000):'–'}</td><td>${r.xd?'Đã bán '+dk2s(r.xd):'<span class="up">Đang giữ</span>'}</td><td>${r.now?px(r.now/1000):'–'}</td><td class="${cls(r.ret)}"><b>${pct(r.ret)}</b></td><td>${r.match==null?'<span class="mut">không còn mã</span>':r.match?'<span class="mut">khớp</span>':'<span class="dn">lệch</span>'}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">Các phiên đã ghi chưa có tín hiệu Mua nào.</td></tr>'}
+ jVerify(J).then(v=>{const e=$('#jChain');if(!e)return;e.textContent=v===true?'':v===null?'':`Chuỗi kiểm tra GÃY tại phiên ${dk2s(v)}: nhật ký đã bị sửa.`;e.className=v===true?'up':v===null?'':'dn'});
+ $('#jT tbody').innerHTML=rows.length?rows.slice().reverse().map(r=>`<tr data-t="${esc(r.t)}"><td>${dk2s(r.d)}</td><td><span class="tk">${esc(r.t)}</span>${r.f?' <span class="mut" title="Thuộc danh mục tập trung lúc báo">★</span>':''}</td><td>${esc(r.g||'–')}</td><td>${r.rs}</td><td>${px(r.p/1000)}</td><td>${r.st?px(r.st/1000):'–'}</td><td>${r.xd?'Đã bán '+dk2s(r.xd):'<span class="up">Đang giữ</span>'}</td><td>${r.now?px(r.now/1000):'–'}</td><td class="${cls(r.ret)}"><b>${pct(r.ret)}</b></td></tr>`).join(''):'<tr><td colspan="9" class="empty">Các phiên đã ghi chưa có tín hiệu Mua nào.</td></tr>'}
 function renderLog(){renderJournal();
  const md=$('#lgMode').value,ty=$('#lgType').value,days=+$('#lgDays').value,from=DAYS.length-days;
  const ev=U.flatMap(x=>events(x,md)).filter(e=>e.d>=from&&(!ty||(ty==='tp'?e.type.startsWith('Chốt'):e.type===ty))).sort((a,b)=>b.d-a.d||a.x.t.localeCompare(b.x.t));
@@ -850,13 +850,13 @@ function renderCycle(){if(!SEC)return;const S=SEC,d=DAYS.length-1,ph=S.PH[d],nm=
  // dải pha theo tháng
  const mon={};for(let k=63;k<=d;k++){if(!S.PH[k])continue;const t=DAYS[k],key=t.getFullYear()*100+t.getMonth();(mon[key]=mon[key]||{})[S.PH[k]]=(mon[key][S.PH[k]]||0)+1}
  $('#cyLine').innerHTML=Object.entries(mon).map(([k,c])=>{const g=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0],m=k%100+1,y=Math.floor(k/100);return`<i style="background:${GCOL[g]}" title="${m}/${y}: ${g}">${m===1?String(y).slice(2):''}</i>`}).join('');
- $('#cyLeg').innerHTML=Object.keys(GROUPS).map(g=>`<span style="--c:${GCOL[g]}">${g}: ${GROUPS[g].join(', ')}</span>`).join('');
+ $('#cyLeg').innerHTML=Object.keys(GROUPS).map(g=>`<span style="--c:${GCOL[g]}">${g}</span>`).join('');
  $('#cyT tbody').innerHTML=ord.map(s=>{const rk=S.RK[s][d],rp=S.RK[s][Math.max(63,d-20)],xs=U.filter(x=>x.sec===s).sort((a,b)=>b.rs-a.rs),fl=S.FL[s][d],br=S.BR[s][d],pos=xs.filter(x=>x.S.inPos).map(x=>x.t);
   return`<tr><td><b class="${rk<=CFG.secTop?'up':''}">${rk}</b></td><td>${esc(s)}</td><td><span style="color:${GCOL[grpOf(s)]}">${grpOf(s)}</span></td><td class="${cls(S.S20[s][d])}">${pct(S.S20[s][d])}</td><td class="${cls(S.S63[s][d])}">${pct(S.S63[s][d])}</td><td class="${fl>=1?'up':'dn'}">${isNaN(fl)?'–':fl.toFixed(2)}</td><td>${isNaN(br)?'–':Math.round(br*100)+'%'}</td><td class="mut">${rp}${rp>rk?' <span class="up">▲</span>':rp<rk?' <span class="dn">▼</span>':''}</td><td>${xs.slice(0,3).map(x=>`<span class="tk lnk" data-t="${esc(x.t)}">${esc(x.t)}</span> <span class="mut">${x.rs}</span>`).join(' · ')}</td><td>${pos.length?'Đang giữ: '+pos.map(esc).join(', '):'<span class="mut">–</span>'}</td></tr>`}).join('');
  const lead=new Set(ord.slice(0,CFG.secTop)),pri=U.filter(x=>lead.has(x.sec)&&x.S.up&&x.rs>=50).sort((a,b)=>S.RK[a.sec][d]-S.RK[b.sec][d]||b.rs-a.rs);
  $('#cyP tbody').innerHTML=pri.length?pri.map(x=>{const m=x.S,a=x.Td.a.at(-1),c=x.D.map(z=>z.c),m20=c.slice(-20).reduce((s,v)=>s+v,0)/20,ext=(x.price-m20)/a;
   const tip=m.inPos?`Đang giữ, stop ${px(m.ts)}`:ext>=CFG.extMax?'Đã chạy xa, chờ tín hiệu mới':'Theo dõi, mua khi có tín hiệu A/B';
-  return`<tr data-t="${esc(x.t)}"><td><span class="tk">${esc(x.t)}</span></td><td class="mut">${esc(x.sec)}</td><td>${S.RK[x.sec][d]}</td><td>${px(x.price)}</td><td><b class="up">${x.rs}</b></td><td class="${ext>=CFG.extMax?'dn':''}">${ext.toFixed(1)} ATR</td><td>${sigOf(m)}</td><td>${tip}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Chưa có mã nào trong ngành dẫn dắt đang ở xu hướng tăng với RS ≥ 50.</td></tr>'}
+  return`<tr data-t="${esc(x.t)}"><td><span class="tk">${esc(x.t)}</span></td><td class="mut">${esc(x.sec)}</td><td>${S.RK[x.sec][d]}</td><td>${px(x.price)}</td><td><b class="up">${x.rs}</b></td><td class="${ext>=CFG.extMax?'dn':''}">${ext.toFixed(1)} ATR</td><td>${sigOf(m)}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">Chưa có mã nào trong ngành dẫn dắt đang ở xu hướng tăng với RS ≥ 50.</td></tr>'}
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'tin-hieu';VIEWS.forEach(n=>$('#v-'+n).classList.toggle('act',n===v));document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='chu-ky')renderCycle();if(v==='tap-trung')renderFocus();if(v==='nhat-ky')renderLog();if(v==='hieu-suat')renderPerf()}
 addEventListener('hashchange',route);
 function renderAll(){renderTable();renderTape();route();try{localStorage.setItem('th-watch',JSON.stringify(st.watch))}catch(e){}}
