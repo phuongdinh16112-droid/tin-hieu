@@ -114,9 +114,10 @@ dt{color:var(--mut)}dd{margin:0;text-align:right;font-weight:600}
 .kpis b{display:block;font-size:20px}
 .kpis span{font-size:12px;color:var(--mut)}
 [hidden]{display:none!important}
+.more{display:contents}.mob{display:none}@media(max-width:600px){.mob{display:inline-flex}.tools:not(.open) .more{display:none}#tbl :is(th[data-k=sec],th[data-k=gr],th[data-k=risk],th[data-k=tp],th[data-k=mf],th[data-k=t1],th[data-k=t2],.c-sec,.c-gr,.c-risk,.c-tp,.c-mf,.c-t1,.c-t2){display:none}}
 .mfb{display:inline-block;min-width:38px;padding:3px 8px;border-radius:6px;text-align:center;font-weight:700;color:#fff}.mf0{background:#b91c1c}.mf1{background:#3a4556;color:#c9d3df}.mf2{background:#15803d}.mf3{background:#2563eb}.mf4{background:#7c3aed}
 .yr{display:grid;gap:6px;margin:8px 0 18px}
-.yr div{display:grid;grid-template-columns:48px 1fr 150px;gap:10px;align-items:center;font-size:13px}
+.yr div{display:grid;grid-template-columns:48px 1fr minmax(0,auto);gap:10px;align-items:center;font-size:13px}.yr div>:last-child{white-space:nowrap;text-align:right}@media(max-width:600px){.yr div{grid-template-columns:40px 1fr;row-gap:2px}.yr div>:last-child{grid-column:2;text-align:left}}
 .yr i{display:block;height:14px;border-radius:3px}
 /* toast */
 #toasts{position:fixed;right:14px;bottom:14px;display:grid;gap:8px;z-index:50;width:min(340px,calc(100vw - 28px))}
@@ -167,6 +168,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
  <div class="tools">
   <select id="mode" aria-label="Khung thời gian"><option value="S">Ngắn hạn</option><option value="M">Trung hạn</option></select>
   <input type="search" id="q" placeholder="Tìm mã" aria-label="Tìm mã">
+  <button id="bMore" class="mob" aria-expanded="false">Bộ lọc</button><span class="more">
   <select id="fSec" aria-label="Ngành"><option value="">Ngành</option></select>
   <select id="fSig" aria-label="Tín hiệu">
    <option value="">Tín hiệu</option><option value="pos">Đang có vị thế</option><option value="trend">Xu hướng tăng</option><option>Mua</option><option>Nắm giữ</option><option value="tp">Chạm mục tiêu</option><option>Bán</option><option>Mua yếu</option><option value="Quá xa MA20">Mua đuổi (chờ)</option><option>Ngành yếu</option><option>Thị trường giảm</option><option>Đứng ngoài</option>
@@ -179,7 +181,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
   <label class="chip"><input type="checkbox" id="fLiq">&gt; 5 tỷ</label>
   <button id="bFa">Lọc FA</button>
   <select id="fSm" aria-label="Smart Money"><option value="">Smart Money</option><option value="gom">Tổ chức gom</option><option value="xa">Tổ chức xả</option></select>
-  <button id="bClr" title="Xóa toàn bộ bộ lọc" aria-label="Xóa toàn bộ bộ lọc">Xóa lọc</button>
+  <button id="bClr" title="Xóa toàn bộ bộ lọc" aria-label="Xóa toàn bộ bộ lọc">Xóa lọc</button></span>
  </div>
 
  <div class="drawer" id="faBox">
@@ -250,7 +252,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
  <h3>Tín hiệu mới trong danh mục</h3>
  <div id="ftNew" class="note"></div>
  <h3>Các mã nên tập trung giao dịch</h3>
- <div class="tbox"><table id="ftT"><thead><tr><th>#</th><th>Mã CK</th><th>Ngành</th><th title="0–100: thành tích hệ trên mã (30) + RS (25) + sức mạnh ngành (25) + vị trí so với điểm mua (20)">Điểm</th><th>Giá</th><th title="Kết quả các lần giá vượt TS trước đây nếu giao dịch theo trailing stop">Thành tích hệ trên mã</th><th>RS</th><th>Tín hiệu</th><th title="Sóng = từ lúc giá vượt TS (vào) đến lúc đóng cửa thủng trailing stop (ra)">Con sóng</th><th>Hành động</th><th>Điểm mua</th><th title="Điểm ra: đóng cửa dưới mức này thì bán">Cắt lỗ / điểm ra</th><th title="Để thủng cắt lỗ chỉ mất ~1,5% tài khoản, tối đa 20%/mã">Tỷ trọng</th></tr></thead><tbody></tbody></table></div>
+ <div class="tbox"><table id="ftT"><thead><tr><th>#</th><th>Mã CK</th><th>Ngành</th><th title="0–100: hạng ngành (40) + độ gần MA20 (35) + trạng thái tín hiệu (20) + RS (5)">Điểm</th><th>Giá</th><th title="Khoảng cách giá tới MA20 tính theo ATR. Càng gần MA20 lệnh mua càng tốt">Cách MA20</th><th>RS</th><th>Tín hiệu</th><th title="Sóng = từ lúc giá vượt TS (vào) đến lúc đóng cửa thủng trailing stop (ra)">Con sóng</th><th>Hành động</th><th>Điểm mua</th><th title="Điểm ra: đóng cửa dưới mức này thì bán">Cắt lỗ / điểm ra</th><th title="Để thủng cắt lỗ chỉ mất ~1,5% tài khoản">Tỷ trọng</th></tr></thead><tbody></tbody></table></div>
  <h3>Dẫn dắt – chờ nhịp chỉnh</h3>
  <div class="tbox"><table id="ftL"><thead><tr><th>Mã CK</th><th>Ngành</th><th>Giá</th><th>RS</th><th>Cách MA20</th><th>Trạng thái</th><th>Vùng mua</th><th>Cắt lỗ</th><th>Tỷ trọng</th></tr></thead><tbody></tbody></table></div>
 </section>
@@ -302,8 +304,8 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Tham số đã tối ưu bằng backtest (trong mẫu 2023–2024, kiểm chứng 2025–2026). Hệ tuần giữ tham số cũ, chưa kiểm chứng.
-const CFG={d:{n:30,mult:3,trail:2.5,k1:3,k2:6},w:{n:10,mult:2.5,k1:2,k2:4},idx:{n:10,mult:2.5},rsMin:50,obMax:80,extMax:1.5,minLiq:10e9,secTop:5,riskPer:.015,maxPos:.2,fee:0.0015,tax:0.001,sigBars:2};
+// Tham số kiểm chứng trên 10 năm (2017–2026), 387 mã từng có thanh khoản > 10 tỷ/phiên. Hệ tuần giữ tham số cũ, chưa kiểm chứng.
+const CFG={d:{n:30,mult:3,trail:2.5,k1:3,k2:6},w:{n:10,mult:2.5,k1:2,k2:4},idx:{n:10,mult:2.5},rsMin:50,obMax:80,extMax:1.5,minLiq:10e9,secTop:5,riskPer:.015,maxPos:.14,fee:0.0015,tax:0.001,sigBars:2};
 
 /* ===== dữ liệu mô phỏng ===== */
 const RAW={
@@ -503,9 +505,10 @@ function calcFocus(){U.forEach(x=>x.focus=false);FOCUS=[];if(!SEC||!U.length)ret
   const f=x.fa,sieu=(x.rs||0)>=80&&rec.avg>=.05&&!!f&&f.pg>=20&&f.roe>=15;
   // sóng: sóng đang mở (vào/lãi tạm tính) và sóng gần nhất đã đóng của hệ thống
   const op=m.open,ls=m.last,wave=op?{in:true,d:m.b[op.bi].d,p:op.bp,r:p/op.bp-1}:ls?{in:false,d:m.b[ls.bi].d,xd:m.b[ls.si].d,r:ls.ret}:null;
-  const sRec=Math.max(0,Math.min(1,rec.avg/.15))*30,sRs=(x.rs||0)/99*25,sSec=N>1?(N-rk)/(N-1)*25:12;
+  // điểm theo yếu tố đã kiểm chứng 10 năm/387 mã: ngành hạng 1–2 lãi gấp đôi hạng 6–8; mua sát MA20 (≤0,5 ATR) lãi TB +18–22%/lệnh, cách 1–1,5 ATR chỉ +1–6%. Thành tích cũ trên mã và RS không dự báo được lệnh sau.
+  const ext=a?(p-m20)/a:9,sNear=ext<=.5?35:ext<=1?20:ext<=1.5?8:0,sRs=(x.rs||0)/99*5,sSec=N>1?(N-rk)/(N-1)*40:20;
   const risk=trig&&stop?(trig-stop)/trig:null,size=risk?Math.min(CFG.maxPos,CFG.riskPer/Math.max(risk,.03)):null;
-  return{x,st,trig,stop,act,rec,rk,risk,size,sieu,wave,score:Math.round(sRec+sRs+sSec+pos)}}).filter(Boolean);
+  return{x,st,trig,stop,act,rec,rk,risk,size,sieu,wave,ext,score:Math.min(100,Math.round(sNear+sRs+sSec+pos))}}).filter(Boolean);
  FOCUS=cand.sort((a,b)=>b.score-a.score||b.sieu-a.sieu).slice(0,12);FOCUS.forEach(f=>f.x.focus=true);
  // nhóm phụ: mã dẫn dắt đã chạy (không có vị thế), chờ chỉnh về MA20 để mua. Backtest 173 mã: PF ~1,8, lãi TB +2,9%/lệnh
  LEAD=U.filter(x=>!x.S.inPos&&x.S.up&&(x.rs||0)>=80&&SEC.RK[x.sec]&&SEC.RK[x.sec][d]<=CFG.secTop).map(x=>{
@@ -526,7 +529,7 @@ function renderFocus(){const d=DAYS.length-1,N=SEC?SEC.names.length:0,mUp=IDX?ID
  $('#ftNew').innerHTML=nw.length?nw.map(f=>`<span class="tk lnk" data-t="${esc(f.x.t)}">${esc(f.x.t)}</span> ${sigOf(f.x.S)} <span class="mut">phiên ${fd(f.x.S.b[f.x.S.kn].d)} · ${knPx(f.x,f.x.S)}</span>`).join('<br>'):'Chưa có tín hiệu mới trong 2 phiên gần nhất.';
  const wv=f=>{const w=f.wave;if(!w)return'<span class="mut">–</span>';return w.in?`<span class="hd">Đang trong sóng</span> từ ${fd(w.d)} · <span class="${cls(w.r)}">${pct(w.r)}</span>`:`<span class="mut">Sóng trước ${fd(w.d)} → ${fd(w.xd)}</span> <span class="${cls(w.r)}">${pct(w.r)}</span>`};
  $('#ftT tbody').innerHTML=F.length?F.map((f,i)=>{const x=f.x,r=f.rec,stc=f.st==='Mua'?'s-buy':f.st==='Nắm giữ'?'s-hold':f.st==='Chờ vượt TS'?'s-tp':'s-out';
-  return`<tr data-t="${esc(x.t)}"><td class="mut">${i+1}</td><td><span class="tk">${esc(x.t)}</span>${f.sieu?' <span class="sig s-buy" title="RS ≥ 80, hệ từng ăn sóng TB ≥ 5%, lợi nhuận tăng ≥ 20%, ROE ≥ 15%">SIÊU CỔ</span>':''}</td><td class="mut">${esc(x.sec)} <span class="${f.rk<=CFG.secTop?'up':''}">#${f.rk}</span></td><td><b>${f.score}</b></td><td>${px(x.price)}</td><td><span class="${cls(r.avg)}">${pct(r.avg)}</span> <span class="mut">TB · ${r.n} lần · thắng ${Math.round(r.wr*100)}%</span></td><td>${x.rs}</td><td><span class="sig ${stc}">${esc(f.st==='Quá xa MA20'?'Mua đuổi · chờ':f.st)}</span></td><td>${wv(f)}</td><td>${esc(f.act)}</td><td>${f.trig?px(f.trig):'–'}</td><td>${f.stop?px(f.stop):'–'}</td><td>${f.size?Math.round(f.size*100)+'%':'–'}</td></tr>`}).join(''):'<tr><td colspan="13" class="empty">Chưa có mã nào đủ điều kiện vào danh mục.</td></tr>';
+  return`<tr data-t="${esc(x.t)}"><td class="mut">${i+1}</td><td><span class="tk">${esc(x.t)}</span>${f.sieu?' <span class="sig s-buy" title="RS ≥ 80, hệ từng ăn sóng TB ≥ 5%, lợi nhuận tăng ≥ 20%, ROE ≥ 15%">SIÊU CỔ</span>':''}</td><td class="mut">${esc(x.sec)} <span class="${f.rk<=CFG.secTop?'up':''}">#${f.rk}</span></td><td><b>${f.score}</b></td><td>${px(x.price)}</td><td class="${f.ext<=.5?'up':f.ext>1?'dn':''}">${f.ext.toFixed(1)} ATR</td><td>${x.rs}</td><td><span class="sig ${stc}">${esc(f.st==='Quá xa MA20'?'Mua đuổi · chờ':f.st)}</span></td><td>${wv(f)}</td><td>${esc(f.act)}</td><td>${f.trig?px(f.trig):'–'}</td><td>${f.stop?px(f.stop):'–'}</td><td>${f.size?Math.round(f.size*100)+'%':'–'}</td></tr>`}).join(''):'<tr><td colspan="13" class="empty">Chưa có mã nào đủ điều kiện vào danh mục.</td></tr>';
  $('#ftL tbody').innerHTML=LEAD.length?LEAD.map(l=>{const x=l.x,c=l.st==='Mua nhịp chỉnh'?'s-buy':l.inZone?'s-tp':'s-out';
   return`<tr data-t="${esc(x.t)}"><td><span class="tk">${esc(x.t)}</span></td><td class="mut">${esc(x.sec)} #${SEC.RK[x.sec][DAYS.length-1]}</td><td>${px(x.price)}</td><td><b class="up">${x.rs}</b></td><td class="${l.ext>.5?'dn':'up'}">${l.ext.toFixed(1)} ATR</td><td><span class="sig ${c}">${l.st}</span></td><td>${l.inZone?'Đang trong vùng mua':l.hot?'<span class="mut">MA20 còn dưới TS, chờ MA20 đi lên</span>':'≤ '+px(l.zone)}</td><td>${px(l.stop)}</td><td>${l.size?Math.round(l.size*100)+'%':'–'}</td></tr>`}).join(''):'<tr><td colspan="9" class="empty">Chưa có mã dẫn dắt nào đã chạy xa trong ngành mạnh.</td></tr>'}
 function buildDemo(){
@@ -668,7 +671,7 @@ function renderTable(){
  rows.sort((a,b)=>{if(st.sort==='rs'){const d=live(b)-live(a);if(d)return d}if(pk&&st.sort==='rs')return pk(b)-pk(a);const va=col[2](a),vb=col[2](b);return(typeof va==='string'?va.localeCompare(vb):va-vb)*st.dir});
  shown=rows;
  $('#tbl thead').innerHTML='<tr>'+cols.map(c=>`<th data-k="${c[0]}" ${st.sort===c[0]?`aria-sort="${st.dir>0?'ascending':'descending'}"`:''}>${c[1]}${st.sort===c[0]?(st.dir>0?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
- $('#tbl tbody').innerHTML=rows.length?rows.map(x=>`<tr data-t="${esc(x.t)}">${cols.map(c=>`<td>${cell(c[0],x,md)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="empty">Không có mã nào khớp bộ lọc.</td></tr>`;
+ $('#tbl tbody').innerHTML=rows.length?rows.map(x=>`<tr data-t="${esc(x.t)}">${cols.map(c=>`<td class="c-${c[0]}">${cell(c[0],x,md)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="empty">Không có mã nào khớp bộ lọc.</td></tr>`;
  $('#count').textContent=`${rows.length} / ${U.length} mã · ${md==='S'?'ngắn hạn, nến ngày':'trung hạn, nến tuần'} · phiên ${fd(DAYS.length-1)}`;
  $('#bFa').classList.toggle('on',f.faSieu||f.faGarp||f.faCheap||f.faSafe||st.prio!=='rs');
  $('#bAdv').classList.toggle('on',ADV.some(i=>f[i])||!!f.aTrS||!!f.aTrM||+f.aCoS>0||+f.aCoM>0);
@@ -722,7 +725,7 @@ function renderLog(){renderJournal();
 
 // Tài khoản: tiền mặt, tối đa K mã, tối đa secMax mã/ngành, tỷ trọng theo rủi ro (tối đa maxPos), định giá mỗi phiên.
 // Phiên có nhiều tín hiệu hơn sức mua thì ưu tiên thanh khoản cao (tốt hơn ưu tiên RS trên rổ theo từng thời điểm). Đây là con số sát thực tế hơn thống kê từng lệnh.
-const ACC={K:10,secMax:2,riskPer:.015,maxPos:.1};
+const ACC={K:7,secMax:3,riskPer:.015,maxPos:.14};
 function acctSim(tr,d0){const byE={};tr.forEach(t=>{const d=t.b[t.bi].d;if(d>=d0)(byE[d]=byE[d]||[]).push(t)});
  const ND=DAYS.length;let cash=1,open=[],peak=1,dd=0,expo=0,nd=0,skip=0,done=0;const curve=[];
  const cpx=(p,d)=>{const i=p.x.pos.get(d);if(i!=null)p.lc=p.x.D[i].c;return p.lc};
@@ -858,7 +861,7 @@ function renderCycle(){if(!SEC)return;const S=SEC,d=DAYS.length-1,ph=S.PH[d],nm=
  $('#cyP tbody').innerHTML=pri.length?pri.map(x=>{const m=x.S,a=x.Td.a.at(-1),c=x.D.map(z=>z.c),m20=c.slice(-20).reduce((s,v)=>s+v,0)/20,ext=(x.price-m20)/a;
   const tip=m.inPos?`Đang giữ, stop ${px(m.ts)}`:ext>=CFG.extMax?'Đã chạy xa, chờ tín hiệu mới':'Theo dõi, mua khi có tín hiệu A/B';
   return`<tr data-t="${esc(x.t)}"><td><span class="tk">${esc(x.t)}</span></td><td class="mut">${esc(x.sec)}</td><td>${S.RK[x.sec][d]}</td><td>${px(x.price)}</td><td><b class="up">${x.rs}</b></td><td class="${ext>=CFG.extMax?'dn':''}">${ext.toFixed(1)} ATR</td><td>${sigOf(m)}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">Chưa có mã nào trong ngành dẫn dắt đang ở xu hướng tăng với RS ≥ 50.</td></tr>'}
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'tin-hieu';VIEWS.forEach(n=>$('#v-'+n).classList.toggle('act',n===v));document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='chu-ky')renderCycle();if(v==='tap-trung')renderFocus();if(v==='nhat-ky')renderLog();if(v==='hieu-suat')renderPerf()}
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'tin-hieu';VIEWS.forEach(n=>$('#v-'+n).classList.toggle('act',n===v));document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='chu-ky')renderCycle();if(v==='tap-trung')renderFocus();if(v==='nhat-ky')renderLog();if(v==='hieu-suat')renderPerf();}
 addEventListener('hashchange',route);
 function renderAll(){renderTable();renderTape();route();try{localStorage.setItem('th-watch',JSON.stringify(st.watch))}catch(e){}}
 function srcNote(){const R=window.REAL_DATA;
@@ -867,6 +870,7 @@ function srcNote(){const R=window.REAL_DATA;
 }
 document.addEventListener('input',e=>{const id=e.target.id;if(/^lg/.test(id))renderLog();else if(id==='pfMode')renderPerf();else if(id==='mMode'){st.mmode=e.target.value;renderModal()}else if(IDS.includes(id)){if(id==='mode')renderTape();renderTable()}});
 $('#bFa').onclick=()=>$('#faBox').classList.toggle('open');
+$('#bMore').onclick=e=>{const o=e.target.closest('.tools').classList.toggle('open');e.target.setAttribute('aria-expanded',o)};
 $('#bAdv').onclick=()=>$('#advBox').classList.toggle('open');
 $('#cbWave').onclick=()=>{$('#faSieu').checked=$('#faCheap').checked=false;$('#faGarp').checked=$('#faSafe').checked=true;renderTable()};
 $('#cbVal').onclick=()=>{$('#faSieu').checked=$('#faGarp').checked=false;$('#faCheap').checked=$('#faSafe').checked=true;renderTable()};
@@ -900,7 +904,7 @@ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==
 addEventListener('claude:export',e=>e.detail.setRows('#tbl',shown.map(x=>{const md=mode(),m=sysOf(x,md);return{'Mã':x.t,'Ngành':x.sec,'Giá':px(x.price),'+/-':pct(x.chg,2),'TS':px(m.ts),'Tín hiệu':m.sig,'KN':knTxt(m,md),'Giá KN':knPx(x,m),'Lợi nhuận':pct(m.pnl),'Core':m.core.toFixed(1),'Dòng tiền':String(m.mf.v),'RS':x.rs,'Theo dõi':st.watch.includes(x.t)?'Có':''}})));
 
 function start(d){
- if(window.REAL_DATA&&window.REAL_DATA.daily)try{buildReal(window.REAL_DATA)}catch(e){buildDemo()}else buildDemo();
+ if(window.REAL_DATA&&window.REAL_DATA.daily)try{buildReal(window.REAL_DATA)}catch(e){console.error(e);buildDemo()}else buildDemo();
  srcNote();
  if(d&&d.f){IDS.forEach(i=>{const e=$('#'+i);if(e&&i in d.f){if(e.type==='checkbox')e.checked=!!d.f[i];else e.value=d.f[i]}});Object.assign(st,{sort:d.sort||'rs',dir:d.dir||-1,prio:d.prio||'rs'})}
  renderAll();
