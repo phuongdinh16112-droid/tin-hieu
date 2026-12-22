@@ -113,6 +113,7 @@ dt{color:var(--mut)}dd{margin:0;text-align:right;font-weight:600}
 .kpis div{background:var(--panel);border:1px solid var(--rule);border-radius:9px;padding:10px 12px}
 .kpis b{display:block;font-size:20px}
 .kpis span{font-size:12px;color:var(--mut)}
+[hidden]{display:none!important}
 .yr{display:grid;gap:6px;margin:8px 0 18px}
 .yr div{display:grid;grid-template-columns:48px 1fr 150px;gap:10px;align-items:center;font-size:13px}
 .yr i{display:block;height:14px;border-radius:3px}
@@ -267,11 +268,10 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
 
 <section class="view" id="v-hieu-suat">
  <h2 id="pfTitle">Hiệu suất hệ thống</h2>
- <div class="tools"><select id="pfMode" aria-label="Khung"><option value="S">Ngắn hạn</option><option value="M">Trung hạn</option></select></div>
- <div class="kpis" id="pfK"></div>
+ <div class="tools" hidden><select id="pfMode" aria-label="Khung"><option value="S">Ngắn hạn</option><option value="M">Trung hạn</option></select></div>
+ <div class="kpis" id="pfK" hidden></div>
  <div id="acBox">
-  <h3>Mô phỏng tài khoản thật (từ 01/2023)</h3>
-  <div class="kpis" id="acK"></div>
+  <div class="kpis" id="acK" hidden></div>
   <svg id="acC" viewBox="0 0 800 220" preserveAspectRatio="none" style="width:100%;height:220px" role="img" aria-label="Đường vốn tài khoản so với VN-Index"></svg>
   <div class="yr" id="acY"></div>
  </div>
@@ -279,13 +279,6 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
  <div class="yr" id="pfY"></div>
  <h3>Lệnh đóng gần nhất</h3>
  <div class="tbox"><table id="pfT"><thead><tr><th>Mã CK</th><th>Ngày mua</th><th>Giá mua</th><th>Ngày bán</th><th>Giá bán TB</th><th>T1</th><th>T2</th><th>Số phiên</th><th>Lãi/lỗ</th></tr></thead><tbody></tbody></table></div>
- <h3 style="margin-top:22px">Kiểm tra sát thực tế</h3>
- <div class="tbox"><table><thead><tr><th>Cách tính</th><th>PF từng lệnh</th><th>Lãi/năm tài khoản</th><th>Sụt giảm tối đa</th><th>2023</th><th>2024</th><th>2025</th><th>2026</th></tr></thead><tbody>
-  <tr><td>Rổ hôm nay (cách cũ)</td><td>5,38</td><td>12,8%</td><td>15,5%</td><td>+4%</td><td>+27%</td><td>+30%</td><td class="dn">−6%</td></tr>
-  <tr><td>Rổ theo từng thời điểm, ≥ 5 tỷ</td><td>5,07</td><td>9,7%</td><td>15,2%</td><td>−1%</td><td>+23%</td><td>+25%</td><td class="dn">−6%</td></tr>
-  <tr><td><b>Rổ theo từng thời điểm, ≥ 10 tỷ, ưu tiên thanh khoản (áp dụng)</b></td><td>–</td><td><b>13,3%</b></td><td>14,2%</td><td>0%</td><td>+22%</td><td>+41%</td><td class="dn">−6%</td></tr>
-  <tr><td>VN-Index (mua và giữ)</td><td>–</td><td>12,2%</td><td>18,1%</td><td>+8%</td><td>+12%</td><td>+41%</td><td class="dn">−8%</td></tr>
- </tbody></table></div>
 </section>
 
 </main>
