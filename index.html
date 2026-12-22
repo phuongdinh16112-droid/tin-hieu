@@ -191,6 +191,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#9aa6b8;fo
 #acC{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--rule);border-radius:12px}
 dialog{border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 @media(max-width:600px){.clock{display:none}.tape{grid-template-columns:repeat(2,minmax(0,1fr))}.tape b{font-size:17px}h2{font-size:17px}}
+.fl-up,.fl-dn{animation:.9s ease-out flx}.fl-up{--fx:rgba(34,197,94,.38)}.fl-dn{--fx:rgba(239,68,68,.38)}@keyframes flx{from{background:var(--fx)}}#srcShort a{color:var(--acc);margin-left:6px}
 </style>
 </head>
 <body>
@@ -924,7 +925,7 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
 addEventListener("hashchange",route);let BT10resize;addEventListener("resize",()=>{clearTimeout(BT10resize);BT10resize=setTimeout(()=>{if(location.hash==="#hieu-suat")renderPerf()},200)});
 function renderAll(){renderTable();renderTape();route();try{localStorage.setItem('th-watch',JSON.stringify(st.watch))}catch(e){}}
 function srcNote(){const R=window.REAL_DATA;
- $('#srcShort').textContent=SRC==='real'?(R.live?`Giá trong phiên · ${R.live}`:`Dữ liệu thật · ${R.updated}`):SRC==='csv'?'Dữ liệu CSV':'Dữ liệu mô phỏng';
+ $('#srcShort').innerHTML=SRC==='real'?(CANNET?esc(R.live?`Giá trong phiên · ${R.live}`:`Dữ liệu thật · ${R.updated}`):`Giá chốt ${esc(R.live||R.updated)}<a href="${PAGES_URL}" target="_blank" rel="noopener">Xem giá trực tiếp ↗</a>`):SRC==='csv'?'Dữ liệu CSV':'Dữ liệu mô phỏng';
  $('#live i').style.background=SRC==='demo'?'var(--hold)':'var(--up)';
 }
 document.addEventListener('input',e=>{const id=e.target.id;if(/^lg/.test(id))renderLog();else if(id==='pfMode')renderPerf();else if(id==='mMode'){st.mmode=e.target.value;renderModal()}else if(IDS.includes(id)){if(id==='mode')renderTape();renderTable()}});
@@ -969,18 +970,44 @@ function start(d){
  renderAll();
  if(/[?&]journal=1/.test(location.search)){jSnap();return} if(d&&d.sel&&U.some(x=>x.t===d.sel)){st.tab=d.tab||'c';openDetail(d.sel)}else announce();
  liveLoop()}
-// Chạy trên máy bằng chay-trang.ps1: máy chủ local có /api/live lấy giá Vietcap trực tiếp,
-// trang tự làm mới mỗi phút trong giờ giao dịch (thứ 2–6, 9:00–15:05). Trên artifact không có /api/live nên bỏ qua.
+// Trên GitHub Pages / máy: giá thật lấy thẳng từ bảng giá KBS (cho phép mọi trang gọi), 5 giây/lần trong phiên.
+// Ô giá đổi thì nháy; tín hiệu tính lại tối đa 20 giây/lần. Lỗi KBS thì quay về live.js như cũ.
+// Artifact trên claude.ai bị chặn gọi mạng ngoài: giá đứng yên, có liên kết sang bản GitHub.
+const ONPAGES=/\.github\.io$/.test(location.hostname),CANNET=ONPAGES||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const PAGES_URL='https://phuongdinh16112-droid.github.io/tin-hieu/';
+const KBS='https://kbbuddywts.kbsec.com.vn/iis-server/investment/';
+const vnNow=()=>new Date(Date.now()+7*3600e3);
+const inSession=()=>{const v=vnNow(),h=v.getUTCHours()+v.getUTCMinutes()/60,w=v.getUTCDay();return w>0&&w<6&&h>=8.95&&h<=15.05};
+let rtBusy=false,rtBuilt=0,rtFail=0,rtOK=false;
+function putBar(b,bar){if(!b||!b.length)return null;const L=b[b.length-1];if(L[0]===bar[0]){b[b.length-1]=bar;return L[4]}if(bar[0]>L[0]){b.push(bar);return L[4]}return null}
+async function rtTick(force){if(rtBusy||SRC!=='real')return;rtBusy=true;
+ try{const R=window.REAL_DATA,v=vnNow(),dd=[v.getUTCDate(),v.getUTCMonth()+1].map(n=>String(n).padStart(2,'0')).join('-')+'-'+v.getUTCFullYear();
+  const [a,ix]=await Promise.all([
+   fetch(KBS+'stock/iss',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:U.map(x=>x.t).join(',')}),cache:'no-store'}).then(r=>r.json()),
+   fetch(KBS+`index/VNINDEX/data_day?sdate=${dd}&edate=${dd}`,{cache:'no-store'}).then(r=>r.json()).catch(()=>null)]);
+  if(!Array.isArray(a)||!a.length)throw new Error('KBS rỗng');
+  const moved=[];
+  for(const q of a){const cp=+q.CP/1e3;if(!(cp>0)||!q.TD)continue;const td=+q.TD.split('/').reverse().join('');
+   const bar=[td,+q.OP/1e3||cp,Math.max(+q.HI/1e3||cp,cp),Math.min(+q.LO/1e3||cp,cp),cp,+q.TT||0],prev=R.daily[q.SB]&&R.daily[q.SB].at(-1);
+   const old=prev&&prev[0]===td?prev[4]:null;putBar(R.daily[q.SB],bar);if(old!=null&&old!==cp)moved.push([q.SB,cp>old?'fl-up':'fl-dn',q])}
+  const z=ix&&ix.data_day&&ix.data_day.find(r=>r.t.startsWith(`${v.getUTCFullYear()}-`));
+  if(z)putBar(R.daily.VNINDEX,[+z.t.slice(0,10).replace(/-/g,''),+z.o,+z.h,+z.l,+z.c,+z.v]);
+  const stamp=v.toISOString().slice(0,10)+' '+v.toISOString().slice(11,19);R.updated=stamp;R.live=`trực tiếp ${stamp.slice(11)}`;window.LIVE_DATA=null;rtOK=true;rtFail=0;
+  if(force||Date.now()-rtBuilt>20000){rtBuilt=Date.now();buildReal(R);srcNote();renderAll();if($('#dlg').open&&st.sel)renderModal()}
+  else{srcNote();for(const [t,c,q] of moved){const tr=document.querySelector(`#tbl tr[data-t="${CSS.escape(t)}"]`);if(!tr)continue;
+   const p=tr.querySelector('.c-price'),g=tr.querySelector('.c-chg'),ch=+q.CHP/100;
+   if(p)p.innerHTML=`<span class="${cls(ch)}">${px(+q.CP/1e3)}</span>`;if(g)g.innerHTML=`<span class="${cls(ch)}">${pct(ch,2)}</span>`}}
+  for(const [t,c] of moved){const tr=document.querySelector(`#tbl tr[data-t="${CSS.escape(t)}"]`);if(tr)for(const td of tr.querySelectorAll('.c-price,.c-chg')){td.classList.remove('fl-up','fl-dn');void td.offsetWidth;td.classList.add(c)}}}
+ catch(e){rtFail++;if(rtFail===3&&ONPAGES)pollLive()}finally{rtBusy=false}}
 let liveBusy=false;
 async function pollLive(){if(liveBusy||SRC!=='real')return;liveBusy=true;
  try{const r=await fetch(ONPAGES?'live.js?t='+Date.now():'api/live',{cache:'no-store'});if(!r.ok)return;const t=await r.text();
   window.LIVE_DATA=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
   buildReal(window.REAL_DATA);srcNote();renderAll();if($('#dlg').open&&st.sel)openDetail(st.sel)}
  catch(e){}finally{liveBusy=false}}
-// Trên GitHub Pages: máy chủ GitHub cập nhật live.js khoảng 15 phút một lần trong phiên; trang tự đọc lại mỗi 3 phút.
-const ONPAGES=/\.github\.io$/.test(location.hostname);
-function liveLoop(){if(!ONPAGES&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;pollLive();
- setInterval(()=>{const v=new Date(Date.now()+7*3600e3),h=v.getUTCHours()+v.getUTCMinutes()/60,w=v.getUTCDay();if(w>0&&w<6&&h>=9&&h<=15.6)pollLive()},ONPAGES?180000:60000)}
+function liveLoop(){if(!CANNET)return;rtTick(true);
+ setInterval(()=>{if(inSession())rtTick(false)},5000);
+ setInterval(()=>{if(inSession()&&!rtOK&&ONPAGES)pollLive()},180000)}
 window.claude?.hot?.snapshot?.(()=>({sel:$('#dlg').open?st.sel:null,tab:st.tab,sort:st.sort,dir:st.dir,prio:st.prio,f:st.f}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
