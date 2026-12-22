@@ -647,9 +647,9 @@ function cell(k,x,md){const m=sysOf(x,md),o=m.open;
  case'gr':{const g=m.gi;if(!g)return'<span class="mut">–</span>';const t=`Thị trường ${g.mkt?'tăng ✓':'giảm ✗'} · RS ${g.rs?'≥50 ✓':'<50 ✗'} · Dragon ${g.ob?'≤80 ✓':'>80 ✗'}`;return`<b class="${g.g==='A'?'up':g.g==='B'?'hd':'mut'}" title="${t}">${g.g}</b>`}
  case'risk':return o&&o.risk!=null?`<span title="Khoảng cách từ giá mua tới điểm cắt lỗ ban đầu · tỷ trọng tối đa để chỉ mất ${(CFG.riskPer*100).toFixed(1)}% tài khoản nếu cắt lỗ">${pct(-o.risk)} · <b>${Math.round(o.size*100)}%</b></span>`:'<span class="mut">–</span>';
  case'kn':return knTxt(m,md);
- case'knp':return knPx(x,m);
- case'pnl':return m.pnl==null?'–':`<b class="${cls(m.pnl)}" ${m.inPos?'':'title="Kết quả lệnh đã đóng gần nhất" style="opacity:.7"'}>${pct(m.pnl)}</b>`;
- case'tp':return m.since??'–';
+ case'knp':return m.sig==='Đứng ngoài'?'<span class="mut">–</span>':knPx(x,m);
+ case'pnl':return m.pnl==null||m.sig==='Đứng ngoài'?'<span class="mut">–</span>':`<b class="${cls(m.pnl)}">${pct(m.pnl)}</b>`;
+ case'tp':return m.sig==='Đứng ngoài'?'<span class="mut">–</span>':m.since??'–';
  case'vr':return`<span style="${m.vr>=1.5?'font-weight:800;color:var(--blue)':''}">${m.vr.toFixed(2)}</span>`;
  case'mf':return mfHtml(m.mf);
  case'core':return`<b class="${m.core>=7?'up':m.core>=4?'hd':'dn'}">${m.core.toFixed(1)}</b>`;
@@ -664,7 +664,8 @@ function renderTable(){
  let rows=U.filter(x=>pass(x,f));
  const col=cols.find(c=>c[0]===st.sort)||cols.at(-1);
  const pk=st.prio==='val'?(x=>x.fa&&x.med?-(x.fa.kind==='prod'?x.fa.pe/x.med.pe:x.fa.pb/x.med.pb):-99):st.prio==='roe'?(x=>x.fa?x.fa.roe:-99):null;
- rows.sort((a,b)=>{if(pk&&st.sort==='rs')return pk(b)-pk(a);const va=col[2](a),vb=col[2](b);return(typeof va==='string'?va.localeCompare(vb):va-vb)*st.dir});
+ const live=x=>{const m=sysOf(x,md);return m.inPos||m.sig==='Mua'||m.sig==='Bán'||m.sig.startsWith('Chốt')?2:m.sig==='Đứng ngoài'?0:1};
+ rows.sort((a,b)=>{if(st.sort==='rs'){const d=live(b)-live(a);if(d)return d}if(pk&&st.sort==='rs')return pk(b)-pk(a);const va=col[2](a),vb=col[2](b);return(typeof va==='string'?va.localeCompare(vb):va-vb)*st.dir});
  shown=rows;
  $('#tbl thead').innerHTML='<tr>'+cols.map(c=>`<th data-k="${c[0]}" ${st.sort===c[0]?`aria-sort="${st.dir>0?'ascending':'descending'}"`:''}>${c[1]}${st.sort===c[0]?(st.dir>0?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
  $('#tbl tbody').innerHTML=rows.length?rows.map(x=>`<tr data-t="${esc(x.t)}">${cols.map(c=>`<td>${cell(c[0],x,md)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="empty">Không có mã nào khớp bộ lọc.</td></tr>`;
