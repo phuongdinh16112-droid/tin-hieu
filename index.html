@@ -114,6 +114,7 @@ dt{color:var(--mut)}dd{margin:0;text-align:right;font-weight:600}
 .kpis b{display:block;font-size:20px}
 .kpis span{font-size:12px;color:var(--mut)}
 [hidden]{display:none!important}
+.mfb{display:inline-block;min-width:38px;padding:3px 8px;border-radius:6px;text-align:center;font-weight:700;color:#fff}.mf0{background:#b91c1c}.mf1{background:#3a4556;color:#c9d3df}.mf2{background:#15803d}.mf3{background:#2563eb}.mf4{background:#7c3aed}
 .yr{display:grid;gap:6px;margin:8px 0 18px}
 .yr div{display:grid;grid-template-columns:48px 1fr 150px;gap:10px;align-items:center;font-size:13px}
 .yr i{display:block;height:14px;border-radius:3px}
@@ -603,7 +604,7 @@ const knPx=(x,m)=>m.kn==null?px(m.knP):rpx(x,m.knP,m.b[m.kn].d);
 const cls=v=>v>0?'up':v<0?'dn':'hd';
 const mode=()=>$('#mode').value;
 const sysOf=(x,md)=>md==='S'?x.S:x.M2;
-const mfHtml=m=>`<span class="${m.s===3?'tp':m.s===2?'bl':m.s===1?'up':m.s===0?'mut':'dn'}">${m.v}${m.s>0?' '+'*'.repeat(m.s):m.s<0?' (−)':''}</span>`;
+const mfHtml=m=>`<span class="mfb mf${m.s+1}" title="MFI ${m.v} · ${['tiền rút ra','trung tính','khá','mạnh','rất mạnh'][m.s+1]}">${m.v}</span>`;
 const drHtml=d=>d?`<span class="${d.up?'up':'dn'}" style="${d.v<20||d.v>80?'font-weight:800':''}">${d.v}</span>`:'<span class="mut">–</span>';
 const knTxt=(m,md)=>m.kn==null?'–':md==='S'?fd(m.b[m.kn].d):fd(m.b[m.kn].d0);
 
