@@ -5,13 +5,13 @@
 # trung binh 60 phien tren -MinValue ty dong/phien.
 #
 # Chay:   powershell -ExecutionPolicy Bypass -File .\lay-du-lieu.ps1
-# Tuy chon: -MinValue 5   -Tickers FPT,HPG,VCB (bo qua buoc loc)   -Days 1000   -Hours 400
+# Tuy chon: -MinValue 5   -Tickers FPT,HPG,VCB (bo qua buoc loc)   -Days 500   -Hours 300
 #           -Threads 8   -NoFA   -NoAdj (bo qua gia goc SSI, chay nhanh hon)
 param(
   [string[]]$Tickers = @(),
   [double]$MinValue = 5,
-  [int]$Days = 1000,
-  [int]$Hours = 400,
+  [int]$Days = 500,
+  [int]$Hours = 300,
   [int]$Threads = 8,
   [switch]$NoFA,
   [switch]$NoAdj,

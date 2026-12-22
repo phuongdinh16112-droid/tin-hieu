@@ -298,6 +298,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px}
 <div id="toasts" aria-live="polite"></div>
 
 <script src="data.js"></script>
+<script src="bt10.js"></script>
 <script src="live.js"></script>
 <script src="journal.js"></script>
 <script>
@@ -750,9 +751,21 @@ function renderAcct(tr){const box=$('#acBox');if(SRC!=='real'||$('#pfMode').valu
  const iy={};ib.forEach((v,i)=>{const y=DAYS[d0+i].getFullYear();(iy[y]=iy[y]||[i?ib[i-1]:1,v])[1]=v});
  const ym=Math.max(.01,...Object.values(yr).map(([a,b])=>Math.abs(b/a-1)));
  $('#acY').innerHTML=Object.entries(yr).map(([y,[a,b]])=>{const v=b/a-1,iv=iy[y][1]/iy[y][0]-1;return`<div><span>${y}</span><i style="width:${Math.abs(v)/ym*100}%;background:var(--${v>=0?'up':'dn'})"></i><span class="${cls(v)}">${pct(v)} <span class="mut">· VN-Index ${pct(iv)}</span></span></div>`}).join('')}
+// backtest 10 năm chạy sẵn (bt10.js): đường vốn, lãi theo năm, lợi nhuận/lệnh theo năm
+function renderBT10(B){$('#acBox').hidden=false;const P=B.pts,n=P.length,eq=P[n-1][1],ie=P[n-1][2],yr=k=>Math.floor(k/1e4);
+ const mx=Math.max(...P.map(p=>Math.max(p[1],p[2]))),X=i=>i/(n-1)*800,mn=Math.min(...P.map(p=>Math.min(p[1],p[2]))),L=Math.log,lg=v=>210-(L(v)-L(mn))/(L(mx)-L(mn)||1)*200,ln=k=>P.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+lg(p[k]).toFixed(1)).join('');
+ let ticks='';P.forEach((p,i)=>{if(i&&yr(p[0])!==yr(P[i-1][0]))ticks+=`<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="0" y2="214" stroke="var(--rule)"/><text x="${(X(i)+3).toFixed(1)}" y="214" fill="var(--mut)" font-size="10">${String(yr(p[0])).slice(2)}</text>`});
+ $('#acC').innerHTML=ticks+`<path d="${ln(2)}" fill="none" stroke="var(--mut)" stroke-width="1.5"/><path d="${ln(1)}" fill="none" stroke="var(--up)" stroke-width="2"/><text x="6" y="16" fill="var(--up)" font-size="12">Tài khoản ${pct(eq-1,0)} · ${pct(B.cagr)}/năm · sụt tối đa −${(B.dd*100).toFixed(0)}%</text><text x="6" y="32" fill="var(--mut)" font-size="12">VN-Index ${pct(ie-1,0)} · ${pct(B.icagr)}/năm · sụt tối đa −${(B.idd*100).toFixed(0)}%</text>`;
+ const ys={};P.forEach((p,i)=>{const y=yr(p[0]),a=i?P[i-1]:p;if(!ys[y])ys[y]=[a[1],a[2],p[1],p[2]];ys[y][2]=p[1];ys[y][3]=p[2]});
+ const rows=Object.entries(ys).map(([y,[a,ia,b,ib]])=>[y,b/a-1,ib/ia-1]),ym=Math.max(.01,...rows.map(r=>Math.abs(r[1])));
+ $('#acY').innerHTML=rows.map(([y,v,iv])=>`<div><span>${y}</span><i style="width:${Math.abs(v)/ym*100}%;background:var(--${v>=0?'up':'dn'})"></i><span class="${cls(v)}">${pct(v)} <span class="mut">· VN-Index ${pct(iv)}</span></span></div>`).join('');
+ const py=Object.entries(B.py),pm=Math.max(.01,...py.map(([,a])=>Math.abs(a[1])));
+ $('#pfY').innerHTML=py.map(([y,[c,v,w]])=>`<div><span>${y}</span><i style="width:${Math.abs(v)/pm*100}%;background:var(--${v>=0?'up':'dn'})"></i><span class="${cls(v)}">${pct(v)} · ${c} lệnh · thắng ${Math.round(w*100)}%</span></div>`).join('');
+ $('#pfTitle').textContent=`Hệ thống ngắn hạn 2017–2026: ${B.n} lệnh trên ${B.u} mã, thắng ${Math.round(B.wr*100)}%, lãi trung bình ${pct(B.avg)} mỗi lệnh`}
 function renderPerf(){
  const md=$('#pfMode').value,tr=U.flatMap(x=>sysOf(x,md).trades.map(t=>({...t,x,b:sysOf(x,md).b}))),s=stats(tr);
- renderAcct(tr);
+ const B10=md==='S'&&SRC==='real'&&window.BT10;
+ if(!B10)renderAcct(tr);
  const cl=tr.filter(t=>!t.open),hold=cl.reduce((a,t)=>a+(t.si-t.bi),0)/Math.max(1,cl.length);
  const pf=cl.filter(t=>t.ret>0).reduce((a,t)=>a+t.ret,0)/Math.max(1e-9,-cl.filter(t=>t.ret<=0).reduce((a,t)=>a+t.ret,0));
  $('#pfTitle').textContent=`Hệ thống ${md==='S'?'ngắn':'trung'} hạn: ${s.n} lệnh, thắng ${Math.round(s.wr*100)}%, lãi trung bình ${pct(s.avg)} mỗi lệnh`;
@@ -760,6 +773,7 @@ function renderPerf(){
  const yrs={};cl.forEach(t=>{const y=DAYS[t.b[t.si].d].getFullYear();(yrs[y]=yrs[y]||[]).push(t.ret)});
  const mx=Math.max(.01,...Object.values(yrs).map(a=>Math.abs(a.reduce((x,y)=>x+y,0)/a.length)));
  $('#pfY').innerHTML=Object.entries(yrs).map(([y,a])=>{const v=a.reduce((x,y)=>x+y,0)/a.length,w=a.filter(r=>r>0).length/a.length;return`<div><span>${y}</span><i style="width:${Math.abs(v)/mx*100}%;background:var(--${v>=0?'up':'dn'})"></i><span class="${cls(v)}">${pct(v)} · ${a.length} lệnh · thắng ${Math.round(w*100)}%</span></div>`}).join('');
+ if(B10)renderBT10(B10);
  $('#pfT tbody').innerHTML=cl.sort((a,b)=>b.b[b.si].d-a.b[a.si].d).slice(0,80).map(t=>`<tr data-t="${esc(t.x.t)}"><td class="tk">${esc(t.x.t)}</td><td>${fd(t.b[t.bi].d)}</td><td>${rpx(t.x,t.bp,t.b[t.bi].d)}</td><td>${fd(t.b[t.si].d)}</td><td>${rpx(t.x,t.sp,t.b[t.si].d)}</td><td class="${t.t1I>=0?'tp':'mut'}">${t.t1I>=0?'Đạt':'–'}</td><td class="${t.t2I>=0?'tp':'mut'}">${t.t2I>=0?'Đạt':'–'}</td><td>${t.si-t.bi}</td><td class="${cls(t.ret)}"><b>${pct(t.ret)}</b></td></tr>`).join('')}
 
 /* ===== cửa sổ chi tiết ===== */
