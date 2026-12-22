@@ -634,7 +634,7 @@ function events(x,md){const m=md==='S'?x.S:x.M2,out=[];
  return out.map(e=>({...e,m,d:m.b[e.i].d}))}
 
 /* ===== trạng thái & lọc ===== */
-const FR=['H1','H3','D','W','M'],MF=[[3,'***'],[2,'**'],[1,'*'],[0,'Tr.tính'],[-1,'Âm (−)']];
+const FR=['H1','H3','D','W','M'],MF=[[3,'<span class="mfb mf4">≥70</span>'],[2,'<span class="mfb mf3">60–69</span>'],[1,'<span class="mfb mf2">50–59</span>'],[0,'<span class="mfb mf1">&lt;50</span>'],[-1,'<span class="mfb mf0">Rút ra</span>']];
 $('#dUp').innerHTML=FR.map(f=>`<label class="chip"><input type="checkbox" id="du${f}">${f==='D'?'D1':f}</label>`).join('');
 $('#dDn').innerHTML=FR.map(f=>`<label class="chip"><input type="checkbox" id="dd${f}">${f==='D'?'D1':f}</label>`).join('');
 ['S','M'].forEach(m=>$('#aMf'+m).innerHTML=MF.map(([v,l])=>`<label class="chip"><input type="checkbox" id="mf${m}${v<0?'n':v}">${l}</label>`).join(''));
