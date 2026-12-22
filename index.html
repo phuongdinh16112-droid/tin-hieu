@@ -980,10 +980,15 @@ const vnNow=()=>new Date(Date.now()+7*3600e3);
 const inSession=()=>{const v=vnNow(),h=v.getUTCHours()+v.getUTCMinutes()/60,w=v.getUTCDay();return w>0&&w<6&&h>=8.95&&h<=15.05};
 let rtBusy=false,rtBuilt=0,rtFail=0,rtOK=false;
 function putBar(b,bar){if(!b||!b.length)return null;const L=b[b.length-1];if(L[0]===bar[0]){b[b.length-1]=bar;return L[4]}if(bar[0]>L[0]){b.push(bar);return L[4]}return null}
-async function rtTick(force){if(rtBusy||SRC!=='real')return;rtBusy=true;
+// Mã đang nhìn thấy: các dòng bảng nằm trong màn hình + mã đang mở chi tiết.
+function rtSeen(){const s=new Set(),H=innerHeight;if($('#dlg').open&&st.sel)s.add(st.sel);
+ for(const tr of document.querySelectorAll('#tbl tbody tr[data-t]')){const r=tr.getBoundingClientRect();if(r.bottom>0&&r.top<H&&r.height)s.add(tr.dataset.t);if(s.size>=60)break}return[...s]}
+// full=true: đủ mã, tính lại tín hiệu; full=false: chỉ mã đang thấy, chỉ cập nhật ô giá.
+async function rtTick(full){if(rtBusy||SRC!=='real'||document.hidden)return;
+ const codes=full?U.map(x=>x.t):rtSeen();if(!codes.length)return;rtBusy=true;
  try{const R=window.REAL_DATA,v=vnNow(),dd=[v.getUTCDate(),v.getUTCMonth()+1].map(n=>String(n).padStart(2,'0')).join('-')+'-'+v.getUTCFullYear();
   const [a,ix]=await Promise.all([
-   fetch(KBS+'stock/iss',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:U.map(x=>x.t).join(',')}),cache:'no-store'}).then(r=>r.json()),
+   fetch(KBS+'stock/iss',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:codes.join(',')}),cache:'no-store'}).then(r=>r.json()),
    fetch(KBS+`index/VNINDEX/data_day?sdate=${dd}&edate=${dd}`,{cache:'no-store'}).then(r=>r.json()).catch(()=>null)]);
   if(!Array.isArray(a)||!a.length)throw new Error('KBS rỗng');
   const moved=[];
@@ -993,7 +998,7 @@ async function rtTick(force){if(rtBusy||SRC!=='real')return;rtBusy=true;
   const z=ix&&ix.data_day&&ix.data_day.find(r=>r.t.startsWith(`${v.getUTCFullYear()}-`));
   if(z)putBar(R.daily.VNINDEX,[+z.t.slice(0,10).replace(/-/g,''),+z.o,+z.h,+z.l,+z.c,+z.v]);
   const stamp=v.toISOString().slice(0,10)+' '+v.toISOString().slice(11,19);R.updated=stamp;R.live=`trực tiếp ${stamp.slice(11)}`;window.LIVE_DATA=null;rtOK=true;rtFail=0;
-  if(force||Date.now()-rtBuilt>20000){rtBuilt=Date.now();buildReal(R);srcNote();renderAll();if($('#dlg').open&&st.sel)renderModal()}
+  if(full){rtBuilt=Date.now();buildReal(R);srcNote();renderAll();if($('#dlg').open&&st.sel)renderModal()}
   else{srcNote();for(const [t,c,q] of moved){const tr=document.querySelector(`#tbl tr[data-t="${CSS.escape(t)}"]`);if(!tr)continue;
    const p=tr.querySelector('.c-price'),g=tr.querySelector('.c-chg'),ch=+q.CHP/100;
    if(p)p.innerHTML=`<span class="${cls(ch)}">${px(+q.CP/1e3)}</span>`;if(g)g.innerHTML=`<span class="${cls(ch)}">${pct(ch,2)}</span>`}}
@@ -1005,8 +1010,10 @@ async function pollLive(){if(liveBusy||SRC!=='real')return;liveBusy=true;
   window.LIVE_DATA=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
   buildReal(window.REAL_DATA);srcNote();renderAll();if($('#dlg').open&&st.sel)openDetail(st.sel)}
  catch(e){}finally{liveBusy=false}}
+// Nhịp 5 giây: mã đang thấy; cứ 30 giây (hoặc khi quay lại trang): đủ 387 mã. Trang ẩn thì ngừng.
 function liveLoop(){if(!CANNET)return;rtTick(true);
- setInterval(()=>{if(inSession())rtTick(false)},5000);
+ setInterval(()=>{if(inSession())rtTick(Date.now()-rtBuilt>=30000)},5000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inSession())rtTick(true)});
  setInterval(()=>{if(inSession()&&!rtOK&&ONPAGES)pollLive()},180000)}
 window.claude?.hot?.snapshot?.(()=>({sel:$('#dlg').open?st.sel:null,tab:st.tab,sort:st.sort,dir:st.dir,prio:st.prio,f:st.f}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
