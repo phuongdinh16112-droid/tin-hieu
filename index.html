@@ -328,6 +328,7 @@ dialog{border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
  <div id="acBox">
   <div class="kpis" id="acK" hidden></div>
   <svg id="acC" viewBox="0 0 800 220" preserveAspectRatio="none" style="width:100%;height:220px" role="img" aria-label="Đường vốn tài khoản so với VN-Index"></svg>
+  <p id="acReal" class="mut" hidden style="margin:10px 0 14px;font-size:14px;line-height:1.5"></p>
   <div class="yr" id="acY"></div>
  </div>
  <h3>Lệnh đóng gần nhất</h3>
@@ -810,7 +811,8 @@ function renderBT10(B){$('#acBox').hidden=false;const P=B.pts,n=P.length,eq=P[n-
  const ys={};P.forEach((p,i)=>{const y=yr(p[0]),a=i?P[i-1]:p;if(!ys[y])ys[y]=[a[1],a[2],p[1],p[2]];ys[y][2]=p[1];ys[y][3]=p[2]});
  const rows=Object.entries(ys).map(([y,[a,ia,b,ib]])=>[y,b/a-1,ib/ia-1]),ym=Math.max(.01,...rows.map(r=>Math.abs(r[1])));
  $('#acY').innerHTML=rows.map(([y,v,iv])=>`<div><span>${y}</span><i style="width:${Math.abs(v)/ym*100}%;background:var(--${v>=0?'up':'dn'})"></i><span class="${cls(v)}">${pct(v)} <span class="mut">· VN-Index ${pct(iv)}</span></span></div>`).join('');
- $('#pfTitle').textContent=`Hệ thống ngắn hạn 2017–2026: ${B.n} lệnh trên ${B.u} mã, thắng ${Math.round(B.wr*100)}%, lãi trung bình ${pct(B.avg)} mỗi lệnh`}
+ const rl=$("#acReal");if(rl&&B.real){rl.hidden=false;rl.innerHTML=`<b>Ước tính khi khớp lệnh thực tế: ${pct(B.real.cagr)}/năm · sụt tối đa −${(B.real.dd*100).toFixed(0)}% · thắng ${Math.round(B.real.wr*100)}% lệnh.</b> Tức là mua/bán ở giá mở cửa phiên sau tín hiệu, trượt giá ${(B.real.slip*100).toFixed(1).replace(".",",")}%/chiều. Đường vốn ở trên giả định khớp đúng giá đóng cửa phiên tín hiệu nên cao hơn thực tế.`}
+$("#pfTitle").textContent=`Hệ thống ngắn hạn 2017–2026: ${B.n} lệnh trên ${B.u} mã, thắng ${Math.round(B.wr*100)}%, lãi trung bình ${pct(B.avg)} mỗi lệnh`}
 function renderPerf(){
  const md=$('#pfMode').value,tr=U.flatMap(x=>sysOf(x,md).trades.map(t=>({...t,x,b:sysOf(x,md).b}))),s=stats(tr);
  const B10=md==='S'&&SRC==='real'&&window.BT10;
@@ -1015,7 +1017,7 @@ async function pollLive(){if(liveBusy||SRC!=='real')return;liveBusy=true;
 const BUILD='__BUILD__';if(ONPAGES&&BUILD.indexOf('__')<0)setInterval(async()=>{if(document.hidden)return;try{const t=await (await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([0-9a-f]{7,})'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1].slice(0,7)+location.hash)}catch(e){}},300000);
 function liveLoop(){if(!CANNET)return;rtTick(true);
  setInterval(()=>{if(inSession())rtTick(Date.now()-rtBuilt>=30000)},5000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inSession())rtTick(true)});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(inSession()||!rtOK))rtTick(true)});
  setInterval(()=>{if(inSession()&&!rtOK&&ONPAGES)pollLive()},180000)}
 window.claude?.hot?.snapshot?.(()=>({sel:$('#dlg').open?st.sel:null,tab:st.tab,sort:st.sort,dir:st.dir,prio:st.prio,f:st.f}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
